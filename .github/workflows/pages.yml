@@ -38,6 +38,27 @@ jobs:
           tar -xzf ctfe-icon-update.tar.gz -C site index.html manifest.webmanifest icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png
           grep -Fq "icons/apple-touch-icon.png?v=ctfe-web-icon-1" site/index.html
           python -m json.tool site/manifest.webmanifest >/dev/null
+      - name: Keep the video entrance on the machinery page only
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path('site')
+          js = root / 'ctfe-readings.js'
+          pattern = r'<a class="ctfe-company-video-entry" href="/machinery-media/\?category=videos[^"]*">[^<]*(?:(?!</a>).)*</a>'
+          patched, n = re.subn(pattern, '', js.read_text(), flags=re.S)
+          assert n == 1 and '觀看企業影片' not in patched and 'ctfe-reading-title' in patched
+          js.write_text(patched)
+          home = root / 'index.html'
+          html = home.read_text()
+          old = 'src="ctfe-readings.js?v=ctfe-20261227-58"'
+          assert html.count(old) == 1 and html.count('</head>') == 1
+          html = html.replace(old, 'src="ctfe-readings.js?v=ctfe-20261227-home-1"')
+          compact = '<style id="ctfe-compact-machinery-video">.db-featured-makers>a.ctfe-company-video-entry{min-height:270px;padding-block:32px}@media(max-width:600px){.db-featured-makers>a.ctfe-company-video-entry{min-height:279px;padding-block:20px}}</style>'
+          home.write_text(html.replace('</head>', compact + '</head>'))
+          assert '觀看企業影片' in (root / 'food-machinery-ui.js').read_text()
+          PY
+          node --check site/ctfe-readings.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
