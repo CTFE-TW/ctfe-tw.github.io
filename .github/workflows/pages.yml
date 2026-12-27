@@ -57,8 +57,28 @@ jobs:
           compact = '<style id="ctfe-compact-machinery-video">.db-featured-makers>a.ctfe-company-video-entry{min-height:270px;padding-block:32px}@media(max-width:600px){.db-featured-makers>a.ctfe-company-video-entry{min-height:279px;padding-block:20px}}</style>'
           home.write_text(html.replace('</head>', compact + '</head>'))
           assert '觀看企業影片' in (root / 'food-machinery-ui.js').read_text()
+          maker = root / 'food-machinery-ui.js'
+          video = r'<a class="db-media-entrance" href="/machinery-media/\?category=videos[^<]*</a>'
+          revised, n = re.subn(video, '', maker.read_text())
+          assert n == 1 and '觀看企業影片' in revised and 'category=people' in revised
+          maker.write_text(revised)
+          loader = root / 'ctfe-route-loader.js'
+          versions = loader.read_text()
+          older = 'food-machinery-ui.js?v=ctfe-20261227-58'
+          assert versions.count(older) == 1
+          loader.write_text(versions.replace(older, 'food-machinery-ui.js?v=ctfe-20261227-home-2'))
+          html = home.read_text()
+          older = 'ctfe-route-loader.js?v=ctfe-20261227-39'
+          assert html.count(older) == 1
+          html = html.replace(older, 'ctfe-route-loader.js?v=ctfe-20261227-home-2')
+          html = html.replace('min-height:270px;padding-block:32px', 'min-height:236px;padding-block:24px').replace('min-height:279px;padding-block:20px','min-height:240px;padding-block:16px')
+          html = html.replace('padding-block:16px}}</style>','padding-block:16px}}.db-featured-makers .db-media-entrances{grid-template-columns:minmax(0,1fr)}.db-featured-makers .db-media-entrances .db-media-entrance{min-height:50px;background:#1b4961;color:#fff;border-color:#1b4961}</style>')
+          assert 'min-height:240px' in html and 'background:#1b4961' in html
+          home.write_text(html)
           PY
           node --check site/ctfe-readings.js
+          node --check site/food-machinery-ui.js
+          node --check site/ctfe-route-loader.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
