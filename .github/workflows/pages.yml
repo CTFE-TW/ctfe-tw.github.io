@@ -1,0 +1,36 @@
+name: Publish CTFE Web
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: ctfe-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Download and verify public release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download ctfe-web-v65 --repo "$GITHUB_REPOSITORY" --pattern ctfe-web-v65-release.tar.gz
+          echo '0576378111016fd1ac45d4df5a795982fabf50b72884b71f543391d463adcdae  ctfe-web-v65-release.tar.gz' | sha256sum --check
+          mkdir site
+          tar -xzf ctfe-web-v65-release.tar.gz -C site
+          test -f site/index.html
+          test -f site/machinery-media/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
