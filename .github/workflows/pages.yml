@@ -2,7 +2,7 @@ name: Publish CTFE Web
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/pages.yml']
+    paths: ['.github/workflows/pages.yml', 'ctfe-icon-update.tar.gz']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +18,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/configure-pages@v5
       - name: Download and verify public release
         env:
@@ -29,6 +32,12 @@ jobs:
           tar -xzf ctfe-web-v65-release.tar.gz -C site
           test -f site/index.html
           test -f site/machinery-media/index.html
+      - name: Install approved CTFE Web app icon
+        run: |
+          echo '848162e4ab8bbc2e22c38805daacc476a056afc9e15b82088f245fc1e32acc85  ctfe-icon-update.tar.gz' | sha256sum --check
+          tar -xzf ctfe-icon-update.tar.gz -C site index.html manifest.webmanifest icons/icon-192.png icons/icon-512.png icons/apple-touch-icon.png
+          grep -Fq "icons/apple-touch-icon.png?v=ctfe-web-icon-1" site/index.html
+          python -m json.tool site/manifest.webmanifest >/dev/null
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
