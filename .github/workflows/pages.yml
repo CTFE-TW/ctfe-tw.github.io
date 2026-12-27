@@ -2,7 +2,7 @@ name: Publish CTFE Web
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/pages.yml', 'ctfe-icon-update.tar.gz']
+    paths: ['.github/workflows/pages.yml', 'ctfe-icon-update.tar.gz', 'ctfe-dining-heroes.tar.gz']
   workflow_dispatch:
 permissions:
   contents: read
@@ -79,6 +79,34 @@ jobs:
           node --check site/ctfe-readings.js
           node --check site/food-machinery-ui.js
           node --check site/ctfe-route-loader.js
+      - name: Add dining title photos and compact source controls
+        run: |
+          echo '5ce691d1d492c729c526b99cef7c66f6ef3fe60a5ee6ac20ef7d48c2044f8dab  ctfe-dining-heroes.tar.gz' | sha256sum --check
+          tar -xzf ctfe-dining-heroes.tar.gz -C site gourmet/index.html gourmet/guide-gourmet-v322.js night-dining/index.html night-dining/index-ja.html night-dining/guide-night-zh-v322.js night-dining/guide-night-ja-v322.js ctfe-dining-heroes.css ctfe-assets/taipei-guide-gourmet-hero.webp ctfe-assets/taipei-guide-night-hero.webp
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path('site')
+          p = root / 'photo-credits.css'
+          css = p.read_text()
+          assert 'body .ctfe-photo-credit-button' in css
+          p.write_text(css + '\n' + '''body .ctfe-photo-credit-button{top:2px;right:2px;width:44px!important;height:44px!important;padding:0!important;background:none!important;box-shadow:none!important;font-size:0!important;text-decoration:none!important}
+          body .ctfe-photo-credit-button::after,.ctfe-dining-hero-credit::after{content:"i";position:absolute;display:grid;place-items:center;width:19px;height:19px;border:1px solid #fff7;border-radius:50%;background:#102b35e8;color:#fff;font:700 13px/1 system-ui,sans-serif;text-shadow:none}
+          body .ctfe-photo-credit-button::after{top:4px;right:4px}
+          .ctfe-dining-hero-credit{width:44px;height:44px;right:4px;bottom:2px;padding:0;background:none;color:transparent!important;font-size:0;text-shadow:none}
+          .ctfe-dining-hero-credit::after{right:4px;bottom:5px}''')
+          count = 0
+          for f in root.rglob('*.html'):
+              html = f.read_text()
+              result, n = re.subn(r'(href="[^"<>]*?photo-credits\.css)\?v=[^"<>]+(")',r'\g<1>?v=credit-90\2',html)
+              if n:
+                  f.write_text(result)
+                  count += n
+          assert count >= 7
+          PY
+          node --check site/gourmet/guide-gourmet-v322.js
+          node --check site/night-dining/guide-night-zh-v322.js
+          node --check site/night-dining/guide-night-ja-v322.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
