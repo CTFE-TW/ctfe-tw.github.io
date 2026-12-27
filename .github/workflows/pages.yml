@@ -132,6 +132,22 @@ jobs:
           PY
           node --check site/ctfe-language.js
           node --check site/ctfe-ui.js
+      - name: Remove two duplicate chapter shortcuts
+        run: |
+          python - <<'PYUPDATE'
+          from pathlib import Path
+          p = Path('site/app.js')
+          js = p.read_text()
+          button = '<a href="#ctfe-database-directory" data-database-directory aria-label="前往頁尾資料庫目錄">目錄</a>'
+          assert js.count(button) == 1 and js.count('d.dataset.database=e;') == 1
+          p.write_text(js.replace(button, '${e==="bakery"||e==="hospital"?\x27\x27:\x27'+button+'\x27}'))
+          page = Path('site/index.html')
+          doc = page.read_text()
+          v = 'app.js?v=ctfe-20261227-40'
+          assert doc.count(v) == 1
+          page.write_text(doc.replace(v, 'app.js?v=ctfe-20261228-directory-1'))
+          PYUPDATE
+          node --check site/app.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
