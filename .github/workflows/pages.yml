@@ -2,7 +2,7 @@ name: Publish CTFE Web
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/pages.yml', 'ctfe-icon-update.tar.gz', 'ctfe-dining-heroes.tar.gz']
+    paths: ['.github/workflows/pages.yml', 'ctfe-icon-update.tar.gz', 'ctfe-dining-heroes.tar.gz', 'ctfe-brand-language.tar.gz']
   workflow_dispatch:
 permissions:
   contents: read
@@ -107,6 +107,31 @@ jobs:
           node --check site/gourmet/guide-gourmet-v322.js
           node --check site/night-dining/guide-night-zh-v322.js
           node --check site/night-dining/guide-night-ja-v322.js
+      - name: Publish retailer marks and remember the selected language
+        run: |
+          echo '94a0797ab614580803d7811d4e14b0a07671e41d1028909da3e73094f178fcdc  ctfe-brand-language.tar.gz' | sha256sum --check
+          tar -xzf ctfe-brand-language.tar.gz -C site ctfe-ui.js ctfe-language.js ctfe-assets/conbini-seven.png ctfe-assets/conbini-familymart.png ctfe-assets/conbini-hilife.svg
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path('site')
+          count = 0
+          for page in root.rglob('*.html'):
+              html = page.read_text()
+              new, n = re.subn(r'(src="[^"<>]*?ctfe-language\.js)(?:\?[^"<>]*)?(")',r'\g<1>?v=ctfe-language-persist-1\2',html)
+              if n:
+                  page.write_text(new)
+                  count += n
+          assert count >= 7
+          home = root / 'index.html'
+          html = home.read_text()
+          html, n = re.subn(r'(src="[^"<>]*?ctfe-ui\.js)(?:\?[^"<>]*)?(")',r'\g<1>?v=ctfe-conbini-1\2',html)
+          assert n == 1 and html.count('</head>') == 1
+          css = '<style id="ctfe-conbini-row-style">#mainContent .ctfe-rice-conbini,.ctfe-rice-feature-copy .ctfe-rice-conbini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:clamp(4px,1vw,10px);list-style:none;margin:.42em 0 .7em;padding:0;max-width:390px} .ctfe-rice-conbini li{min-width:0;display:grid;place-items:center;min-height:38px;padding:3px 5px;margin:0;background:#fff;border:1px solid #d4dfe6;border-radius:5px;box-sizing:border-box}.ctfe-rice-conbini img{display:block;width:auto;max-width:100%;height:auto;max-height:26px;object-fit:contain}</style>'
+          home.write_text(html.replace('</head>',css+'</head>'))
+          PY
+          node --check site/ctfe-language.js
+          node --check site/ctfe-ui.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
