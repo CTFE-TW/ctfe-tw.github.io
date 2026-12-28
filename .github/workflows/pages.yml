@@ -2,7 +2,7 @@ name: Publish CTFE Web
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/pages.yml', 'ctfe-icon-update.tar.gz', 'ctfe-dining-heroes.tar.gz', 'ctfe-brand-language.tar.gz', 'ctfe-waves-classics.tar.gz', 'ctfe-classics-v61-overlay.tar.gz', 'ctfe-onigiri-feature.tar.gz', 'ctfe-onigiri-photos.tar.gz', 'ctfe-rice-makers-home.tar.gz', 'ctfe-convenience-1314.tar.gz', 'ctfe-convenience-logos-1329.tar.gz']
+    paths: ['.github/workflows/pages.yml', 'ctfe-icon-update.tar.gz', 'ctfe-dining-heroes.tar.gz', 'ctfe-brand-language.tar.gz', 'ctfe-waves-classics.tar.gz', 'ctfe-classics-v61-overlay.tar.gz', 'ctfe-onigiri-feature.tar.gz', 'ctfe-onigiri-photos.tar.gz', 'ctfe-rice-makers-home.tar.gz', 'ctfe-convenience-1314.tar.gz', 'ctfe-convenience-logos-1329.tar.gz', 'ctfe-convenience-feature-v11.tar.gz']
   workflow_dispatch:
 permissions:
   actions: read
@@ -394,6 +394,33 @@ jobs:
           sed -i 's/ctfe-convenience-1314.js?v=2/ctfe-convenience-1314.js?v=1329/;s/ctfe-convenience-1314.css?v=1/ctfe-convenience-1314.css?v=1329/' site/index.html
           node --check site/ctfe-convenience-1314.js
           test ! -d site/bread && test ! -d site/salad
+      - name: Publish the reviewed bilingual sandwich and salad pages
+        run: |
+          echo '5111b91ea713fe42eb0473a897fe14a6a6dcf45b75389dc84aca0c8c4890bd27  ctfe-convenience-feature-v11.tar.gz' | sha256sum --check
+          tar -xzf ctfe-convenience-feature-v11.tar.gz -C site ctfe-convenience-1314.js ctfe-convenience-1314.css bread salad feature-assets
+          python - site <<'PYFEATUREV11'
+          from pathlib import Path
+          import sys,re
+          d=Path(sys.argv[1]); index=d/'index.html';s=index.read_text()
+          gate_css=re.search(r'<style>html\.ctfe-locked\{.*?</style>',s,re.S)
+          gate_script=re.search(r'<script\b[^>]*\bsrc="[^"]*/ctfe-protection\.js\?v=[^"]+"[^>]*></script>',s)
+          assert gate_css and gate_script
+          for area in ('bread','salad'):
+           for file in ('index.html','zh.html'):
+            p=d/area/file; text=p.read_text()
+            assert text.count('<head>')==1,(area,file)
+            text,n=re.subn(r'(<html\b[^>]*?)(>)',r'\1 class="ctfe-locked"\2',text,count=1)
+            assert n==1
+            text=text.replace('<head>','<head>'+gate_css[0]+gate_script[0],1)
+            p.write_text(text)
+          for ext in ('js','css'):
+           old=f'ctfe-convenience-1314.{ext}?v=1329'
+           assert s.count(old)==1
+           s=s.replace(old,f'ctfe-convenience-1314.{ext}?v=v11',1)
+          index.write_text(s)
+          PYFEATUREV11
+          node --check site/ctfe-convenience-1314.js
+          test -s site/food-logistics/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
