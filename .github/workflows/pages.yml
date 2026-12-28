@@ -730,6 +730,33 @@ jobs:
           node --check site/ctfe-convenience-1314.js
           node --check site/ctfe-review-news.js
           node --check site/chains/app.js
+      - name: Fix shared dining dropdown and show featured manufacturer logos
+        run: |
+          set -euo pipefail
+          echo 'c6405ba161362947515a626d0c5b80161053ed3a77aefa7501df380d1b583a44  ctfe-dec28-navigation-and-logos.tar.gz' | sha256sum --check
+          tar -xzf ctfe-dec28-navigation-and-logos.tar.gz -C site
+          python3 - <<'CTFENAV'
+          from pathlib import Path
+          import re
+          site=Path('site')
+          count=0
+          for page in site.rglob('*.html'):
+              old=page.read_bytes()
+              new,n=re.subn(rb'(ctfe-dining-navigation\.css\?v=)[^" ]+', rb'\g<1>ctfe-dining-fit-1228', old)
+              count+=n
+              if page==site/'index.html':
+                  for original,replacement in (
+                      (b'ctfe-route-loader.js?v=ctfe-water-ja-gps-2',b'ctfe-route-loader.js?v=ctfe-pickup-logos-1228'),
+                      (b'ctfe-machinery-media.css?v=ctfe-20261227-39',b'ctfe-machinery-media.css?v=ctfe-pickup-logos-1228'),
+                  ):
+                      assert new.count(original)==1
+                      new=new.replace(original,replacement)
+              if new!=old:page.write_bytes(new)
+          assert count==19,count
+          assert len(list((site/'ctfe-assets').glob('pickup-logo-*')))==3
+          CTFENAV
+          node --check site/food-machinery-ui.js
+          node --check site/ctfe-route-loader.js
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
