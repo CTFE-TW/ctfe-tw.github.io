@@ -360,7 +360,7 @@ jobs:
           p=d/'index.html';s=p.read_text()
           assert s.count('</head>')==1
           s=s.replace('</head>','<link rel="stylesheet" href="ctfe-convenience-1314.css?v=1">\n</head>')
-          s,n=re.subn(r'(<script[^>]*src=")ctfe-ui.js\?v=[^">]+',r'<script defer src="ctfe-convenience-1314.js?v=1"></script>\n\1ctfe-ui.js?v=ctfe-convenience-1314',s)
+          s,n=re.subn(r'(<script[^>]*src=")ctfe-ui.js\?v=[^">]+',r'<script src="ctfe-convenience-1314.js?v=2"></script>\n\1ctfe-ui.js?v=ctfe-convenience-1314',s)
           assert n==1
           for name in ('supply-network-data','supply-network-ui'):
            s,n=re.subn(r'('+name+r'\.js\?v=)[^">]+',r'\1ctfe-convenience-1314',s)
