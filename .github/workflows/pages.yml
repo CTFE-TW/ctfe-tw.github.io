@@ -4271,6 +4271,11 @@ jobs:
           assert h.count(old)==1
           p.write_text(h.replace(old,'ctfe-convenience-1314.css?v=ctfe-rice-phone-waves-1229',1))
           CTFE_RICE_PHONE_BAND
+      - name: Replace the CREO Taiwan translation and add direct locale links
+        run: |
+          curl -fSsL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/workflows/creo-locale-release.sh" -o /tmp/ctfe-creo-locale.sh
+          printf '%s  %s\n' 9a99b66a93c08f1bede2f08175d3225aba330c78f0ad9c22866a40adb77b7f3c /tmp/ctfe-creo-locale.sh | sha256sum -c -
+          bash /tmp/ctfe-creo-locale.sh
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
