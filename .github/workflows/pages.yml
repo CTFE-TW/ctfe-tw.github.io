@@ -919,6 +919,30 @@ jobs:
           main .ctfe-compact-entry .ctfe-entry-preview figcaption a{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:inherit!important;line-height:inherit!important}
           """)
           CTFECLUTTER
+      - name: Simplify the Taiwan rice history introduction
+        run: |
+          python3 - <<'CTFEHISTORY'
+          from pathlib import Path
+          import re
+          p=Path('site/rice-ui.js')
+          s=p.read_text()
+          s,n=re.subn(r'<label class="db-search-box" for="riceHistorySearch">[^<]*(?:(?!</label>).)*</label>','',s,flags=re.S)
+          assert n==1,n
+          search='if(e.target.id==="riceHistorySearch"&&i.historyMode){i.historyQuery=e.target.value;i.historyVisible=36;F(c("#riceHistoryContent"));return}'
+          assert s.count(search)==1
+          s=s.replace(search,'')
+          s,n=re.subn(r'(<h1>\$\{d\("臺灣稻作史","台湾稲作史"\)\}</h1>)\$\{H\(\)\}',r'\1',s)
+          assert n==1
+          old='i.language=window.CTFELang?.local(i.historyMode?"rice-history":"rice")||"zh"'
+          new='i.language=(i.historyMode?window.CTFELang?.site():window.CTFELang?.local("rice"))||"zh"'
+          assert s.count(old)==1
+          p.write_text(s.replace(old,new,1))
+          p=Path('site/index.html'); s=p.read_text()
+          s,n=re.subn(r'rice-ui\.js\?v=[^"]+','rice-ui.js?v=ctfe-rice-history-clean-1',s)
+          assert n==1
+          p.write_text(s)
+          CTFEHISTORY
+          node --check site/rice-ui.js
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
