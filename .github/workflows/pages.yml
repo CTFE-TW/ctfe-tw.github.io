@@ -802,6 +802,29 @@ jobs:
           assert 'news-disclosure-open' in s and 'target' in s
           page.write_text(s)
           CTFENEWSHINT
+      - name: Wrap smartphone news headlines across two readable lines
+        run: |
+          python3 - <<'CTFENEWSWRAP'
+          from pathlib import Path
+          p=Path('site/industry-news/index.html')
+          text=p.read_text()
+          href='/ctfe-page-controls.css?v=ctfe-1228-mobile-layout'
+          assert text.count(href)==1
+          text=text.replace(href,href+'-news-wrap')
+          css=Path('site/ctfe-page-controls.css')
+          existing=css.read_text()
+          assert '-webkit-line-clamp:2' in existing
+          css.write_text(existing+'''
+          @media(max-width:760px){
+            .news-row:not([open])>summary>.row-title{
+              max-inline-size:21em;
+              max-inline-size:21ic;
+              text-wrap:balance;
+            }
+          }
+          ''')
+          p.write_text(text)
+          CTFENEWSWRAP
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
