@@ -787,6 +787,21 @@ jobs:
           CTFELAYOUT
           node --check site/ctfe-page-controls.js
           node --check site/ctfe-ui.js
+      - name: Remove redundant news reading instructions
+        run: |
+          python3 - <<'CTFENEWSHINT'
+          from pathlib import Path
+          import re
+          page=Path('site/industry-news/index.html')
+          s=page.read_text()
+          s,h=re.subn(r'<hr\s*/?>\s*<p id="sourceNote"></p>','',s)
+          s,t=re.subn(r"sourceNote:'[^']*',","",s)
+          s,r=re.subn(r",'sourceNote'","",s)
+          assert (h,t,r)==(1,2,1),(h,t,r)
+          assert 'sourceNote' not in s
+          assert 'news-disclosure-open' in s and 'target' in s
+          page.write_text(s)
+          CTFENEWSHINT
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
