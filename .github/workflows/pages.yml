@@ -3150,6 +3150,80 @@ jobs:
           fs.writeFileSync(h,s.replace(old,'ctfe-reading-shangxiang.js?v=ctfe-cake-polite-1'));
           CTFE_CAKE_PATCH
           node --check site/ctfe-reading-shangxiang.js
+      - name: Add home photo navigation and keep bakery briefs full width
+        run: |
+          python3 - site <<'CTFE_HOME_PHOTO_NAV'
+          from pathlib import Path
+          from sys import argv
+          root=Path(argv[1] if len(argv)>1 else 'site')
+          def once(s,b,a):
+           assert s.count(b)==1,(b,s.count(b))
+           return s.replace(b,a,1)
+          for file,key,func,anchor,lang,ctx,slot,end,oldcall,newcall in [
+           ('company-ui.js','company','J','return`<article class="company-feature-slide','p','t==="home"','a','a.innerHTML=J(l[o],t);','ie(r.dataset.companySlide,r.dataset.companyContext||"home")','ie(r.dataset.companySlide,r.dataset.companyContext||"home",r.hasAttribute("data-photo-nav-step"))'),
+           ('bakery-ui.js','bakery','O','return`<article class="bakery-feature-slide','D','true','t','t.innerHTML=O();ie(t);','j(r.dataset.bakerySlide)','j(r.dataset.bakerySlide,r.hasAttribute("data-photo-nav-step"))')
+          ]:
+           p=root/file;s=p.read_text()
+           start=s.index('function '+func+'(')
+           begin=s.index('<nav class="ctfe-entity-navigation"',start)
+           finish=s.index('</nav>',begin)+len('</nav>')
+           markup=s[begin:finish]
+           assert f'data-{key}-slide="prev"' in markup
+           top=markup.replace('class="ctfe-entity-navigation"', 'class="ctfe-entity-navigation ctfe-photo-nav"').replace('"切換企業","企業の切り替え"', '"相片上方切換企業","写真上の企業切り替え"')
+           top=top.replace(f'data-{key}-slide=',f'data-photo-nav-step data-{key}-slide=')
+           slot_var=slot
+           a=s.index(anchor,start)
+           s=s[:a]+s[a:].replace(anchor,'return`${'+ctx+'?`'+top+'`:""}<article class="'+anchor.split('class="',1)[1],1)
+           if key=='company':
+            s=once(s,'function ie(e,t){','function ie(e,t,fromTop=false){')
+            s=once(s,end,end+'if(fromTop){requestAnimationFrame(()=>a.querySelector(\x60[data-photo-nav-step][data-company-slide="${e}"]\x60)?.focus({preventScroll:true}));return}')
+           else:
+            s=once(s,'function j(e){','function j(e,fromTop=false){')
+            target=s.index('function j(e,fromTop=false){')
+            chunk=s[target:]
+            assert end in chunk
+            chunk=chunk.replace(end,end+'if(fromTop){requestAnimationFrame(()=>t.querySelector(\x60[data-photo-nav-step][data-bakery-slide="${e}"]\x60)?.focus({preventScroll:true}));return}',1)
+            s=s[:target]+chunk
+           from_start=s.index('fromTop=false){')
+           after_from=s[from_start:]
+           block=f'const e={slot_var}.querySelector("h3");if(e){{e.tabIndex=-1;e.focus({{preventScroll:true}})}}'
+           assert block in after_from
+           s=s[:from_start]+after_from.replace(block,block.replace('const e=', 'const heading=').replace('if(e)','if(heading)').replace('{e.','{heading.').replace(';e.',';heading.'),1)
+           s=once(s,oldcall,newcall)
+           p.write_text(s)
+          a=root/'app.js'
+          a.write_text(once(a.read_text(),'${e==="bakery"||e==="hospital"?','${e==="food"||e==="bakery"||e==="hospital"?'))
+          p=root/'index.html';s=p.read_text()
+          for f in ['company-ui','bakery-ui']:
+           s=once(s,f'{f}.js?v=ctfe-home-company-brief-1',f'{f}.js?v=ctfe-home-photo-nav-1')
+          s=once(s,'app.js?v=ctfe-home-company-brief-1','app.js?v=ctfe-home-photo-nav-1')
+          css='''
+          body #mainContent :is(#companyHomeCarouselSlot,#bakeryHomeCarouselSlot)>.ctfe-photo-nav{
+            border-top:0;border-bottom:1px solid #d5dfe0;background:#fff;padding:8px 10px
+          }
+          @media(max-width:640px){
+            body[data-section=database] #mainContent .bakery-feature-slide.has-photo:not(.no-photo):has([data-ctfe-photo-kind=product]):has(.ctfe-company-five){grid-template-rows:repeat(8,auto)}
+            body[data-section=database] #mainContent .bakery-feature-slide.has-photo:not(.no-photo):has([data-ctfe-photo-kind=product]):has(.ctfe-company-five) .feature-photo>:is(.ctfe-credit-host,.bakery-image-button){grid-row:2}
+            body[data-section=database] #mainContent .bakery-feature-slide.has-photo:not(.no-photo):has([data-ctfe-photo-kind=product]):has(.ctfe-company-five) .bakery-feature-copy>h3{align-self:center}
+            body[data-section=database] #mainContent .bakery-feature-slide.has-photo:not(.no-photo):has([data-ctfe-photo-kind=product]) .bakery-feature-copy>.ctfe-company-five{grid-column:1/-1;grid-row:3;width:100%;min-width:0;box-sizing:border-box;margin:0;overflow-wrap:anywhere}
+            body[data-section=database] #mainContent .bakery-feature-slide.has-photo:not(.no-photo):has([data-ctfe-photo-kind=product]):has(.ctfe-company-five) .bakery-feature-type{grid-column:1/-1;grid-row:4}
+            body[data-section=database] #mainContent .bakery-feature-slide.has-photo:not(.no-photo):has([data-ctfe-photo-kind=product]):has(.ctfe-company-five) .bakery-feature-caption{grid-row:5}
+            body[data-section=database] #mainContent .bakery-feature-slide.has-photo:not(.no-photo):has([data-ctfe-photo-kind=product]):has(.ctfe-company-five) .bakery-feature-actions{grid-row:6}
+            body[data-section=database] #mainContent .bakery-feature-slide.has-photo:not(.no-photo):has([data-ctfe-photo-kind=product]):has(.ctfe-company-five) .ctfe-feature-story{grid-row:7}
+            body[data-section=database] #mainContent .bakery-feature-slide.has-photo:not(.no-photo):has([data-ctfe-photo-kind=product]):has(.ctfe-company-five)>.ctfe-entity-navigation{grid-row:8}
+          }'''
+          css+='''
+          @media(max-width:690px){
+            #ctfe-database-directory>section:nth-child(5){order:3}
+            #ctfe-database-directory>section:nth-child(4){order:4}
+          }
+          @media(max-width:399px){
+            html[data-ctfe-text=largest] #ctfe-database-directory>section:nth-child(n){order:0}
+          }'''
+          p.write_text(once(s,'</head>','<style id="ctfe-home-photo-navigation">'+css+'</style></head>'))
+          CTFE_HOME_PHOTO_NAV
+          node --check site/company-ui.js
+          node --check site/bakery-ui.js
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
