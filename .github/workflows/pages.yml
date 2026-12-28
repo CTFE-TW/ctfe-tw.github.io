@@ -4229,6 +4229,11 @@ jobs:
           curl -fSsL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/workflows/convenience-chain-marks.sh" -o /tmp/ctfe-chain-marks.sh
           printf '%s  %s\n' 76126e64ee4d998d3472dc85b67b3547dd3c4c85a79d3a4245fc1d8c2894de1c /tmp/ctfe-chain-marks.sh | sha256sum -c -
           bash /tmp/ctfe-chain-marks.sh
+      - name: Add the IMPJ reading in Japanese and Taiwan Traditional Chinese
+        run: |
+          curl -fSsL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/workflows/impj-reading-release.sh" -o /tmp/ctfe-impj-reading.sh
+          printf '%s  %s\n' 2a770f6308679c3cbe01c84542aa3a34512c7bbce4ae60cc1eedca03867910a0 /tmp/ctfe-impj-reading.sh | sha256sum -c -
+          bash /tmp/ctfe-impj-reading.sh
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
