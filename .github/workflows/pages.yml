@@ -4234,6 +4234,11 @@ jobs:
           curl -fSsL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/workflows/impj-reading-release.sh" -o /tmp/ctfe-impj-reading.sh
           printf '%s  %s\n' 2a770f6308679c3cbe01c84542aa3a34512c7bbce4ae60cc1eedca03867910a0 /tmp/ctfe-impj-reading.sh | sha256sum -c -
           bash /tmp/ctfe-impj-reading.sh
+      - name: Add the CREO reading in Japanese and Taiwan Traditional Chinese
+        run: |
+          curl -fSsL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/workflows/creo-reading-release.sh" -o /tmp/ctfe-creo-reading.sh
+          printf '%s  %s\n' ccd616a58c0f5af6d27007f672f432b003fc553b449aad271c833625dfca288e /tmp/ctfe-creo-reading.sh | sha256sum -c -
+          bash /tmp/ctfe-creo-reading.sh
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
