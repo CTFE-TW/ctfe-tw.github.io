@@ -4249,6 +4249,28 @@ jobs:
           curl -fSsL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/workflows/upsc-taipei-reading-release.sh" -o /tmp/ctfe-upsc-taipei-reading.sh
           printf '%s  %s\n' d20e3ca0722bae9661355d72268c674e9863f43174e132a2df61d0b2b8bab4f0 /tmp/ctfe-upsc-taipei-reading.sh | sha256sum -c -
           bash /tmp/ctfe-upsc-taipei-reading.sh
+      - name: Remove only the smartphone rice ornament side waves
+        run: |
+          python3 - <<'CTFE_RICE_PHONE_BAND'
+          from pathlib import Path
+          root=Path('site')
+          css=root/'ctfe-convenience-1314.css'
+          s=css.read_text()
+          assert '.ctfe-rice-band i{' in s and '.ctfe-rice-band>svg{' in s
+          assert 'ctfe-rice-band-phone-only' not in s
+          css.write_text(s+'''
+          /* ctfe-rice-band-phone-only: keep both wide-screen ornaments. */
+          @media (max-width:599px), (max-height:540px) and (orientation:landscape) and (hover:none) and (pointer:coarse) {
+            #mainContent .ctfe-rice-band { justify-content:center; gap:0; }
+            #mainContent .ctfe-rice-band > i { display:none; }
+          }
+          ''')
+          p=root/'index.html'
+          h=p.read_text()
+          old='ctfe-convenience-1314.css?v=ctfe-mobile-fold-1228'
+          assert h.count(old)==1
+          p.write_text(h.replace(old,'ctfe-convenience-1314.css?v=ctfe-rice-phone-waves-1229',1))
+          CTFE_RICE_PHONE_BAND
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
