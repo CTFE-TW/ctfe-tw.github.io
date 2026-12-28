@@ -855,6 +855,70 @@ jobs:
           assert 'photoReference(r,true)' in s
           p.write_text(s)
           CTFELOGISTICSPHOTOS
+      - name: Feature the machinery catalogue count
+        run: |
+          python3 - <<'CTFEMACHINECOUNT'
+          from pathlib import Path
+          root=Path('site')
+          def edit(path,old,new):
+              p=root/path
+              s=p.read_text()
+              assert s.count(old)==1, (path,old,s.count(old))
+              p.write_text(s.replace(old,new,1))
+          anchor='<div><dt>${h("收錄製造商","掲載メーカー")}</dt>'
+          edit('food-machinery-ui.js',anchor,'<div class="machine-hero-stat-feature"><dt>${h("收錄食品機械","食品機械の収録数")}</dt><dd>${e.products.length.toLocaleString(h("zh-TW","ja-JP"))}<span>${h("筆","件")}</span></dd></div>\\n          '+anchor)
+          edit('index.html','ctfe-route-loader.js?v=ctfe-pickup-logos-1228','ctfe-route-loader.js?v=ctfe-machine-count-1')
+          edit('index.html','ctfe-editorial-shell.css?v=ctfe-20261227-46','ctfe-editorial-shell.css?v=ctfe-machine-count-1')
+          edit('ctfe-route-loader.js','food-machinery-ui.js?v=ctfe-pickup-logos-1228','food-machinery-ui.js?v=ctfe-machine-count-1')
+          css=root/'ctfe-editorial-shell.css'
+          with css.open('a') as f:
+              f.write("""
+          /* Machinery catalogue count: primary metric, independent of filters. */
+          body[data-route=food-machinery] main .machine-hero-stats{display:grid;grid-template-columns:1.25fr minmax(0,1fr) minmax(0,1fr);overflow:hidden}
+          body[data-route=food-machinery] main .machine-hero-stats>.machine-hero-stat-feature{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;padding:9px 13px;background:#17445d}
+          body[data-route=food-machinery] main .machine-hero-stats>.machine-hero-stat-feature dt,
+          body[data-route=food-machinery] main .machine-hero-stats>.machine-hero-stat-feature dd,
+          body[data-route=food-machinery] main .machine-hero-stats>.machine-hero-stat-feature dd>span{color:#fff}
+          body[data-route=food-machinery] main .machine-hero-stats>.machine-hero-stat-feature dt{font-weight:700}
+          body[data-route=food-machinery] main .machine-hero-stats>.machine-hero-stat-feature dd{font-size:clamp(1.6rem,6vw,2rem)!important;line-height:1.12!important;white-space:nowrap}
+          @media(max-width:650px){
+            body[data-route=food-machinery] main .machine-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+            body[data-route=food-machinery] main .machine-hero-stats>.machine-hero-stat-feature{grid-column:1/-1}
+            body[data-route=food-machinery] main .machine-hero-stats>.machine-hero-stat-feature+div{border-inline-start:0}
+          }
+          """)
+          CTFEMACHINECOUNT
+          node --check site/food-machinery-ui.js
+          node --check site/ctfe-route-loader.js
+      - name: Keep photo credits compact and show each news title once
+        run: |
+          python3 - <<'CTFECLUTTER'
+          from pathlib import Path
+          root=Path('site')
+          p=root/'industry-news/index.html'
+          s=p.read_text()
+          old="const body=el('div',undefined,'row-body');body.append(el('h3',a.title[lang]));"
+          assert s.count(old)==1
+          p.write_text(s.replace(old,"const body=el('div',undefined,'row-body');",1))
+          p=root/'ctfe-page-controls.css'
+          with p.open('a') as f:
+              f.write("""
+          .news-row[open]>summary>.row-title{display:block;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;-webkit-line-clamp:unset}
+          """)
+          p=root/'industry-news/index.html'
+          s=p.read_text()
+          old='/ctfe-page-controls.css?v=ctfe-1228-mobile-layout-compact-news'
+          assert s.count(old)==1
+          p.write_text(s.replace(old,old+'-single-title',1))
+          p=root/'ctfe-editorial-shell.css'
+          with p.open('a') as f:
+              f.write("""
+          /* Keep the source links available without turning them into extra caption rows. */
+          main .ctfe-compact-entry .ctfe-entry-preview{min-width:0}
+          main .ctfe-compact-entry .ctfe-entry-preview figcaption{min-width:0;max-width:100%;overflow:hidden;font-size:.6875rem!important;line-height:1.35!important;margin:3px 0 0}
+          main .ctfe-compact-entry .ctfe-entry-preview figcaption a{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:inherit!important;line-height:inherit!important}
+          """)
+          CTFECLUTTER
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
