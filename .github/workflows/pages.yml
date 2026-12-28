@@ -255,6 +255,30 @@ jobs:
           grep -Fq 'supply-network-ui.js?v=supply-compare-1' site/index.html
           grep -Fq 'supply-network.css?v=supply-compare-1' site/index.html
           sed -i 's/supply-network-ui.js?v=supply-compare-1/supply-network-ui.js?v=ctfe-onigiri-feature-1/;s/supply-network.css?v=supply-compare-1/supply-network.css?v=ctfe-onigiri-feature-1/' site/index.html
+      - name: Align onigiri article with the supply page width
+        run: |
+          cat <<'CSS' >> site/supply-network.css
+          /* The feature, intro and chapter bands follow the shared page width. */
+          .sn-page .sn-feature{inline-size:100%;max-inline-size:none;margin-inline:0}
+          .sn-page .sn-hero .sn-feature-lead{max-inline-size:none}
+          CSS
+          grep -Fq 'supply-network.css?v=ctfe-onigiri-feature-1' site/index.html
+          sed -i 's/supply-network.css?v=ctfe-onigiri-feature-1/supply-network.css?v=ctfe-onigiri-width-2/' site/index.html
+      - name: Add the rice supply entrance below the home rice maker card
+        run: |
+          python - <<'PYENTRANCE'
+          from pathlib import Path
+          p=Path('site/ctfe-ui.js')
+          js=p.read_text()
+          marker='</section>\\n        <details class="ctfe-guide-credits">'
+          assert js.count(marker)==1 and js.count('id="rice-target-title"')==1
+          assert js.index('id="rice-target-title"')<js.index(marker)
+          js=js.replace(marker,'</section>\\n        ${window.SupplyNetworkUI?.entry?.()??""}\\n        <details class="ctfe-guide-credits">')
+          p.write_text(js)
+          PYENTRANCE
+          node --check site/ctfe-ui.js
+          grep -Fq 'ctfe-ui.js?v=ctfe-conbini-1' site/index.html
+          sed -i 's/ctfe-ui.js?v=ctfe-conbini-1/ctfe-ui.js?v=ctfe-onigiri-home-1/' site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
