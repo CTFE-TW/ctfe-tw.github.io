@@ -4170,7 +4170,7 @@ jobs:
           b='aspect-ratio:1;border:0;border-radius:0;filter:url(#ctfe-emblem-silver-lift)}</style>'
           assert s.count(a)==1
           s=s.replace(a,b,1)
-          svg='<svg aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;overflow:hidden;pointer-events:none" xmlns="http://www.w3.org/2000/svg"><defs><filter id="ctfe-emblem-silver-lift" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4.2 0 0 0 -2.0" result="silverMask"/><feFlood flood-color="white" flood-opacity=".21" result="silverLight"/><feComposite in="silverLight" in2="silverMask" operator="in" result="silverOnly"/><feComposite in="silverOnly" in2="SourceGraphic" operator="over"/></filter></defs></svg>'
+          svg='<svg aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;overflow:hidden;pointer-events:none" xmlns="http://www.w3.org/2000/svg"><defs><filter id="ctfe-emblem-silver-lift" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3.8 0 0 0 -1.35" result="silverMask"/><feFlood flood-color="white" flood-opacity=".07" result="silverLight"/><feComposite in="silverLight" in2="silverMask" operator="in" result="silverOnly"/><feComposite in="silverOnly" in2="SourceGraphic" operator="over"/></filter></defs></svg>'
           assert s.count('</body>')==1
           p.write_text(s.replace('</body>',svg+'</body>',1))
           CTFE_EMBLEM_SILVER
@@ -4182,7 +4182,7 @@ jobs:
           p=Path(argv[1] if len(argv)>1 else 'site')/'index.html'
           s=p.read_text()
           a='margin:calc(var(--ctfe-emblem-width) * .4878) auto calc(var(--ctfe-emblem-width) * .39);'
-          b='margin:calc(var(--ctfe-emblem-width) * .4878) auto calc(var(--ctfe-emblem-width) * .465);'
+          b='margin:calc(var(--ctfe-emblem-width) * .4878) auto calc(var(--ctfe-emblem-width) * .535);'
           assert s.count(a)==1
           p.write_text(s.replace(a,b,1))
           CTFE_EMBLEM_LOWER
