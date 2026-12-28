@@ -2,7 +2,7 @@ name: Publish CTFE Web
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/pages.yml', 'ctfe-icon-update.tar.gz', 'ctfe-dining-heroes.tar.gz', 'ctfe-brand-language.tar.gz', 'ctfe-waves-classics.tar.gz']
+    paths: ['.github/workflows/pages.yml', 'ctfe-icon-update.tar.gz', 'ctfe-dining-heroes.tar.gz', 'ctfe-brand-language.tar.gz', 'ctfe-waves-classics.tar.gz', 'ctfe-classics-china-overlay.tar.gz']
   workflow_dispatch:
 permissions:
   contents: read
@@ -219,6 +219,10 @@ jobs:
           PYLOCALE
           node --check site/ctfe-language.js
           node --check site/app.js
+      - name: Apply verified Chinese classics edition
+        run: |
+          echo 'b8d2a8a69aa5366ac8b1b8dce74c659a8435b69c0cdc002d4d9d85b566500be0  ctfe-classics-china-overlay.tar.gz' | sha256sum --check
+          tar -xzf ctfe-classics-china-overlay.tar.gz -C site readings/classics/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
