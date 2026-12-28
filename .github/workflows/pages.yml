@@ -454,7 +454,17 @@ jobs:
           html = home.read_text(encoding='utf-8')
           assert html.count('ctfe-ui.js?v=ctfe-rice-cvs') == 1
           home.write_text(html.replace('ctfe-ui.js?v=ctfe-rice-cvs', 'ctfe-ui.js?v=ctfe-jp-direct'), encoding='utf-8')
+          daily = Path('site/ctfe-daily-japanese.js')
+          text = daily.read_text(encoding='utf-8')
+          assert text.count(old) == 1 and 'href="' + old + '"' in text
+          daily.write_text(text.replace(old, direct, 1), encoding='utf-8')
+          import re
+          html = home.read_text(encoding='utf-8')
+          html, count = re.subn(r'(src="ctfe-daily-japanese\.js)(?:\?[^"<>]*)?"', r'\g<1>?v=ctfe-jp-direct"', html)
+          assert count == 1
+          home.write_text(html, encoding='utf-8')
           PYJPDIRECT
+          node --check site/ctfe-daily-japanese.js
           node --check site/ctfe-ui.js
           node --check site/ctfe-convenience-1314.js
       - uses: actions/upload-pages-artifact@v3
