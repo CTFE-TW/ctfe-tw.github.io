@@ -3357,6 +3357,30 @@ jobs:
           assert s.count(a)==1
           p.write_text(s.replace(a,b,1))
           CTFE_STORY_CSS_PRIORITY
+      - name: Show existing five-second briefs under the machinery maker card specialty
+        run: |
+          python3 - site <<'CTFE_MAKER_CARD_BRIEF'
+          from pathlib import Path
+          from sys import argv
+          root=Path(argv[1] if len(argv)>1 else 'site')
+          def once(s,b,a):
+           assert s.count(b)==1,(b,s.count(b))
+           return s.replace(b,a,1)
+          p=root/'food-machinery-ui.js';s=p.read_text()
+          start=s.index('${window.CTFECompanyBriefs?.[a.id]?')
+          end=s.index('</section>\':""}',start)+len('</section>\':""}')
+          markup=s[start:end]
+          helper='function makerFiveSecondBrief(a){return `'+markup+'`}'
+          s=once(s,markup,'${makerFiveSecondBrief(a)}')
+          s=once(s,'function P(e){',helper+'function P(e){')
+          mark='<p class="db-maker-focus">${$(g(e.focus))}</p>'
+          s=once(s,mark,mark+'${makerFiveSecondBrief(e)}')
+          p.write_text(s)
+          for file,b,a in [('index.html','ctfe-route-loader.js?v=ctfe-directory-scope-1','ctfe-route-loader.js?v=ctfe-maker-card-brief-1'),('ctfe-route-loader.js','food-machinery-ui.js?v=ctfe-machine-maker-brief-1','food-machinery-ui.js?v=ctfe-maker-card-brief-1')]:
+           p=root/file;p.write_text(once(p.read_text(),b,a))
+          CTFE_MAKER_CARD_BRIEF
+          node --check site/food-machinery-ui.js
+          node --check site/ctfe-route-loader.js
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
