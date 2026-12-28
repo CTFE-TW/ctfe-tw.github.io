@@ -5,6 +5,7 @@ on:
     paths: ['.github/workflows/pages.yml', 'ctfe-icon-update.tar.gz', 'ctfe-dining-heroes.tar.gz', 'ctfe-brand-language.tar.gz', 'ctfe-waves-classics.tar.gz', 'ctfe-classics-v61-overlay.tar.gz', 'ctfe-onigiri-feature.tar.gz', 'ctfe-onigiri-photos.tar.gz', 'ctfe-rice-makers-home.tar.gz']
   workflow_dispatch:
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -347,6 +348,24 @@ jobs:
           node --check site/ctfe-ui.js
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: site
+      - name: Wait for the Pages artifact to become available
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -e
+          for n in $(seq 1 15); do
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$PAGES_ARTIFACT" --jq '.total_count' || true)
+            if [ "$count" = 1 ]; then
+              exit 0
+            fi
+            sleep 8
+          done
+          echo 'GitHub Pages artifact did not become available' >&2
+          exit 1
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
