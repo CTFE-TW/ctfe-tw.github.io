@@ -223,6 +223,30 @@ jobs:
         run: |
           echo 'b41220e13b9afb21f3d7f2b8cbc8cc66cde4d1349195ba007bb3b0cb71a3ce36  ctfe-classics-v61-overlay.tar.gz' | sha256sum --check
           tar -xzf ctfe-classics-v61-overlay.tar.gz -C site readings/classics/index.html
+      - name: Explain MAS in the onigiri supply timeline
+        run: |
+          python - <<'PYMAS'
+          from pathlib import Path
+          root = Path('site')
+          data = root / 'supply-network-data.js'
+          text = data.read_text()
+          pairs = [
+            ('統一超商年初啟用原物料暨品保管理系統（MAS），登錄原料規格等資料以便追溯；8月另啟用實驗室管理系統。','統一超商在2015年初啟用原物料暨品保管理系統（MAS）。每項自有品牌食品的商品規格書會記錄用了哪些原料、由誰供應，需要時就能回查。8月另啟用實驗室管理系統。'),
+            ('統一超商は年初に原材料・品質保証管理システム（MAS）を稼働させ、原材料の規格などを登録して追跡できるようにしました。8月には検査室管理システムを別途稼働させました。','統一超商は2015年初めに、原材料・品質保証管理システム（MAS）を導入しました。自社ブランド食品ごとに、何の原材料をどの仕入先から調達したかを商品仕様書に記録し、必要なときにさかのぼって確認する仕組みです。8月には別に検査室管理システムも稼働しました。'),
+            ('統一超商2018年報告的99.87%，指年底已在MAS建檔的自有品牌食品占比，不是食品檢驗合格率。','截至2018年底，統一超商有99.87%的自有品牌食品在MAS建好商品規格書，記錄原料與供應商。'),
+            ('統一超商の2018年報告書にある99.87%は、年末時点でMASに登録済みの自社ブランド食品の割合です。食品検査の合格率ではありません。','2018年末までに、統一超商の自社ブランド食品の99.87%で、原材料と仕入先を記した商品仕様書のMAS登録が完了しました。'),
+          ]
+          for old, new in pairs:
+              assert text.count(old) == 1, old
+              text = text.replace(old, new)
+          data.write_text(text)
+          home = root / 'index.html'
+          html = home.read_text()
+          old = 'supply-network-data.js?v=supply-ja-1'
+          assert html.count(old) == 1
+          home.write_text(html.replace(old,'supply-network-data.js?v=supply-20261228-mas-1'))
+          PYMAS
+          node --check site/supply-network-data.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
