@@ -366,6 +366,19 @@ jobs:
            s,n=re.subn(r'('+name+r'\.js\?v=)[^">]+',r'\1ctfe-convenience-1314',s)
            assert n==1
           p.write_text(s)
+          # Use the same access shell as the existing public site for the new article.
+          gate_css=re.search(r'<style>html\.ctfe-locked\{.*?</style>',s,re.S)
+          gate_script=re.search(r'<script\b[^>]*\bsrc="[^"]*/ctfe-protection\.js\?v=[^"]+"[^>]*></script>',s)
+          assert gate_css and gate_script,'existing CTFE access shell missing'
+          p=d/'food-logistics/index.html'; page=p.read_text()
+          page,n=re.subn(r'(<html\b[^>]*?)(>)',r'\1 class="ctfe-locked"\2',page,count=1)
+          assert n==1
+          if '<head>' in page:
+           page=page.replace('<head>','<head>'+gate_css[0]+gate_script[0],1)
+          else:
+           page,n=re.subn(r'(<html\b[^>]*>)',lambda m:m[1]+gate_css[0]+gate_script[0],page,count=1)
+           assert n==1
+          p.write_text(page)
           PYCVS
           node --check site/ctfe-ui.js
           node --check site/ctfe-convenience-1314.js
