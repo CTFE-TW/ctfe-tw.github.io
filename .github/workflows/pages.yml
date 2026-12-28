@@ -4224,6 +4224,11 @@ jobs:
           curl -fSsL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/workflows/hospital-release-20261228.sh" -o /tmp/ctfe-hospital-release.sh
           printf '%s  %s\n' 2caeea7bb445cec47439801d4032091a4e5f743f5d0ce4fe9616147906f82053 /tmp/ctfe-hospital-release.sh | sha256sum -c -
           bash /tmp/ctfe-hospital-release.sh
+      - name: Show documented chain brands in all four convenience categories
+        run: |
+          curl -fSsL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/workflows/convenience-chain-marks.sh" -o /tmp/ctfe-chain-marks.sh
+          printf '%s  %s\n' 76126e64ee4d998d3472dc85b67b3547dd3c4c85a79d3a4245fc1d8c2894de1c /tmp/ctfe-chain-marks.sh | sha256sum -c -
+          bash /tmp/ctfe-chain-marks.sh
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
