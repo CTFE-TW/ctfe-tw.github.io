@@ -4286,6 +4286,19 @@ jobs:
           curl -fSsL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/workflows/map-location-routing-release.sh" -o /tmp/ctfe-map-routing.sh
           printf '%s  %s\n' ffc7005e0b573498cfeb8370c7ec59ff50f40250bed37e1af009f588fe034898 /tmp/ctfe-map-routing.sh | sha256sum -c -
           bash /tmp/ctfe-map-routing.sh
+      - name: Fix logistics map address and vicinity classification
+        run: |
+          python3 <<'CTFE_LOGISTICS_MAP_FIX'
+          from pathlib import Path
+          p=Path('site/food-logistics/index.html')
+          s=p.read_text()
+          start=s.index('const streetAddress=',s.index('function card(r)'))
+          end=s.index('encodeURIComponent(r.a.trim());',start)+len('encodeURIComponent(r.a.trim());')
+          assert s[start:end].count('const regionOnly=')==1 and s[start:end].count('const map=pinHold?')==1
+          fixed=r"const streetAddress=/(?:\d+)(?:\s*(?:之|-)\s*\d+)?\s*號/.test(r.a);const planned=[r.statusJ,r.statusZ].some(s=>/^(?:計[画畫]|規劃)/.test(s)||/^(?:移転予定|移転先|預定遷移|移轉地點)$/.test(s));const regionOnly=!streetAddress||planned;const district=planned&&streetAddress&&r.a.startsWith(r.city)?r.a.slice(r.city.length).match(/^[^區鄉鎮市0-9]+[區鄉鎮市]/)?.[0]:'';const mapQuery=planned&&streetAddress?r.city+(district||''):r.a.trim();const map=pinHold?'':'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(mapQuery);"
+          assert '周辺地域を見る（施設位置未確認）' in s and "const pinHold=r.id==='UPCC-18'" in s
+          p.write_text(s[:start]+fixed+s[end:])
+          CTFE_LOGISTICS_MAP_FIX
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
