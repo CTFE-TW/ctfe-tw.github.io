@@ -2060,6 +2060,59 @@ jobs:
           </style></head>""",1)
           p.write_text(s)
           CTFELOGISTICSROLES
+      - name: Keep the homepage and archive news headlines readable
+        run: |
+          python3 - <<'CTFEHOMENEWS'
+          from pathlib import Path
+          import re
+          root=Path('site')
+          p=root/'ctfe-review-news.js'
+          s=p.read_text()
+          old='<div class="ctfe-news-detail"><h4>${title}</h4>'
+          assert s.count(old)==1
+          s=s.replace(old,'<div class="ctfe-news-detail">',1)
+          assert 'ctfe-news-company' in s and 'news-disclosure-open' in s and 'news-disclosure-close' in s
+          p.write_text(s)
+          p=root/'ctfe-review-news.css'
+          with p.open('a') as f:
+              f.write("""
+          /* Home news preview: dates and categories above the headline on phones. */
+          #ctfe-industry-news .ctfe-news-row[open]>summary>.ctfe-news-headline{
+            display:block;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;-webkit-line-clamp:unset;
+          }
+          @media(max-width:760px){
+            #ctfe-industry-news .ctfe-news-row>summary{
+              grid-template-columns:max-content minmax(0,1fr) max-content;
+              gap:4px 8px;padding:8px 9px;
+            }
+            #ctfe-industry-news .ctfe-news-row>summary>time{grid-row:1;grid-column:1;white-space:nowrap}
+            #ctfe-industry-news .ctfe-news-row>summary>.ctfe-news-tag{
+              grid-row:1;grid-column:2;justify-self:start;display:block!important;
+              width:auto!important;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+              font-size:.72rem;line-height:1.35;
+            }
+            #ctfe-industry-news .ctfe-news-row>summary>.ctfe-news-headline{
+              grid-row:2;grid-column:1/3;
+              display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+              white-space:normal;overflow:hidden;text-overflow:ellipsis;overflow-wrap:anywhere;
+              font-size:max(16px,1rem);line-height:1.4;
+            }
+            #ctfe-industry-news .ctfe-news-row>summary>.ctfe-news-disclosure{grid-row:1/3;grid-column:3;align-self:center}
+          }
+          """)
+          p=root/'index.html'; s=p.read_text()
+          for asset in ('ctfe-review-news.css','ctfe-review-news.js'):
+              s,n=re.subn(r'/'+re.escape(asset)+r'\?v=[^"&]+','/'+asset+'?v=ctfe-home-news-headlines-1',s)
+              assert n==1,(asset,n)
+          p.write_text(s)
+          archive=root/'industry-news/index.html'
+          if archive.exists():
+              s=archive.read_text()
+              assert "body.append(el('h3',a.title[lang]))" not in s and 'compact-news-single-title' in s
+              css=(root/'ctfe-page-controls.css').read_text()
+              assert '-webkit-line-clamp:2' in css and '.news-row[open]>summary>.row-title' in css
+          CTFEHOMENEWS
+          node --check site/ctfe-review-news.js
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
