@@ -4229,6 +4229,45 @@ jobs:
           curl -fSsL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/workflows/convenience-chain-marks.sh" -o /tmp/ctfe-chain-marks.sh
           printf '%s  %s\n' 76126e64ee4d998d3472dc85b67b3547dd3c4c85a79d3a4245fc1d8c2894de1c /tmp/ctfe-chain-marks.sh | sha256sum -c -
           bash /tmp/ctfe-chain-marks.sh
+      - name: Let the homepage emblem make one turn on tap
+        run: |
+          python3 - site <<'CTFE_EMBLEM_SPIN'
+          from pathlib import Path
+          import sys
+          root=Path(sys.argv[1])
+          def once(s,a,b):
+           assert s.count(a)==1,(a,s.count(a))
+           return s.replace(a,b,1)
+          p=root/'app.js';s=p.read_text()
+          a='<figure class="ctfe-db-entry-emblem"><img src="/ctfe-assets/ctfe-database-entrance.webp" width="704" height="704" alt="CTFE" loading="lazy" decoding="async"></figure>'
+          b='<figure class="ctfe-db-entry-emblem"><button type="button" class="ctfe-db-entry-emblem-button" aria-label="${window.CTFELang?.site?.()===\"ja\"?\"CTマークを回転させる\":\"旋轉 CT 標誌\"}"><img src="/ctfe-assets/ctfe-database-entrance.webp" width="704" height="704" alt="" loading="lazy" decoding="async"></button></figure>'
+          p.write_text(once(s,a,b))
+          p=root/'index.html';s=p.read_text()
+          s=once(s,'app.js?v=ctfe-db-entry-emblem-1','app.js?v=ctfe-db-entry-emblem-spin-1')
+          css='.ctfe-db-entry-emblem-button{all:unset;position:absolute;inset:0;box-sizing:border-box;display:block;width:100%;height:100%;cursor:pointer;touch-action:manipulation}.ctfe-db-entry-emblem-button:focus-visible:after{content:"";position:absolute;inset:4px;border:3px solid #62b8ee;border-radius:14%;box-shadow:0 0 0 1px #153f58;pointer-events:none}.ctfe-db-entry-emblem-button:active{box-shadow:inset 0 0 0 3px #62b8ee}'
+          s=once(s,'filter:url(#ctfe-emblem-silver-lift)}</style>','filter:url(#ctfe-emblem-silver-lift)}'+css+'</style>')
+          js='''<script id="ctfe-db-emblem-spin">
+          (()=>{const busy=new WeakSet();
+          document.addEventListener("click",event=>{
+           const button=event.target.closest?.("button.ctfe-db-entry-emblem-button");
+           if(!button||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+           const logo=button.closest(".ctfe-db-entry-emblem");
+           if(!logo?.animate||busy.has(logo))return;
+           busy.add(logo);
+           const spin=logo.animate([
+            {transform:"rotate(0deg) scale(1)",offset:0},
+            {transform:"rotate(6deg) scale(.94)",offset:.15},
+            {transform:"rotate(330deg) scale(.98)",offset:.86},
+            {transform:"rotate(360deg) scale(1)",offset:1}
+           ],{duration:700,easing:"cubic-bezier(.35,.05,.3,1)",fill:"none"});
+           spin.finished.then(()=>busy.delete(logo),()=>busy.delete(logo));
+          });
+          })();
+          </script>'''
+          s=once(s,'</body>',js+'</body>')
+          p.write_text(s)
+          CTFE_EMBLEM_SPIN
+          node --check site/app.js
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
