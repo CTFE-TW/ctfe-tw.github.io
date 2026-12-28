@@ -4147,7 +4147,7 @@ jobs:
           assert s.count(a)==1
           p.write_text(s.replace(a,b,1))
           CTFE_DB_ENTRY_MASK
-      - name: Add a little space above and below the entrance emblem
+      - name: Set the whitespace above and below the CT emblem to half its height
         run: |
           python3 - site <<'CTFE_EMBLEM_SPACE'
           from pathlib import Path
@@ -4155,7 +4155,7 @@ jobs:
           p=Path(argv[1] if len(argv)>1 else 'site')/'index.html'
           s=p.read_text()
           a='.ctfe-db-entry-emblem{margin:clamp(21px,4vw,42px) auto 14px;width:clamp(148px,49vw,224px);'
-          b=a.replace('margin:clamp(21px,4vw,42px) auto 14px','margin:clamp(30px,5vw,52px) auto 24px')
+          b='.ctfe-db-entry-emblem{--ctfe-emblem-width:clamp(148px,49vw,224px);margin:calc(var(--ctfe-emblem-width) * .4878) auto calc(var(--ctfe-emblem-width) * .39);width:var(--ctfe-emblem-width);'
           assert s.count(a)==1
           p.write_text(s.replace(a,b,1))
           CTFE_EMBLEM_SPACE
