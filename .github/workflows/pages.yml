@@ -4263,13 +4263,14 @@ jobs:
           @media (max-width:599px), (max-height:540px) and (orientation:landscape) and (hover:none) and (pointer:coarse) {
             #mainContent .ctfe-rice-band { justify-content:center; gap:0; }
             #mainContent .ctfe-rice-band > i { display:none; }
+            #mainContent .ctfe-rice-band > svg { width:calc(100% - 8px); max-width:none; }
           }
           ''')
           p=root/'index.html'
           h=p.read_text()
           old='ctfe-convenience-1314.css?v=ctfe-mobile-fold-1228'
           assert h.count(old)==1
-          p.write_text(h.replace(old,'ctfe-convenience-1314.css?v=ctfe-rice-phone-waves-1229',1))
+          p.write_text(h.replace(old,'ctfe-convenience-1314.css?v=ctfe-rice-phone-width-1229',1))
           CTFE_RICE_PHONE_BAND
       - name: Replace the CREO Taiwan translation and add direct locale links
         run: |
