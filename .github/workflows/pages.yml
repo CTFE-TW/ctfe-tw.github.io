@@ -2,7 +2,7 @@ name: Publish CTFE Web
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/pages.yml', 'ctfe-icon-update.tar.gz', 'ctfe-dining-heroes.tar.gz', 'ctfe-brand-language.tar.gz', 'ctfe-waves-classics.tar.gz', 'ctfe-classics-v61-overlay.tar.gz']
+    paths: ['.github/workflows/pages.yml', 'ctfe-icon-update.tar.gz', 'ctfe-dining-heroes.tar.gz', 'ctfe-brand-language.tar.gz', 'ctfe-waves-classics.tar.gz', 'ctfe-classics-v61-overlay.tar.gz', 'ctfe-onigiri-feature.tar.gz']
   workflow_dispatch:
 permissions:
   contents: read
@@ -247,6 +247,14 @@ jobs:
           home.write_text(html.replace(old,'supply-network-data.js?v=supply-20261228-mas-1'))
           PYMAS
           node --check site/supply-network-data.js
+      - name: Integrate Taiwan onigiri supply feature
+        run: |
+          echo 'f27db171a037055d5254fafe04117bc22c02eed5eb54ce0e1c0390af0123e1ba  ctfe-onigiri-feature.tar.gz' | sha256sum --check
+          tar -xzf ctfe-onigiri-feature.tar.gz -C site supply-network-ui.js supply-network.css ctfe-assets/onigiri-seven.png ctfe-assets/onigiri-family.png ctfe-assets/onigiri-hilife.png
+          node --check site/supply-network-ui.js
+          grep -Fq 'supply-network-ui.js?v=supply-compare-1' site/index.html
+          grep -Fq 'supply-network.css?v=supply-compare-1' site/index.html
+          sed -i 's/supply-network-ui.js?v=supply-compare-1/supply-network-ui.js?v=ctfe-onigiri-feature-1/;s/supply-network.css?v=supply-compare-1/supply-network.css?v=ctfe-onigiri-feature-1/' site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
