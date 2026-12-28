@@ -4239,6 +4239,11 @@ jobs:
           curl -fSsL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/workflows/creo-reading-release.sh" -o /tmp/ctfe-creo-reading.sh
           printf '%s  %s\n' ccd616a58c0f5af6d27007f672f432b003fc553b449aad271c833625dfca288e /tmp/ctfe-creo-reading.sh | sha256sum -c -
           bash /tmp/ctfe-creo-reading.sh
+      - name: Add the ASAHI6 reading in Japanese and Taiwan Traditional Chinese
+        run: |
+          curl -fSsL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/workflows/asahi6-reading-release.sh" -o /tmp/ctfe-asahi6-reading.sh
+          printf '%s  %s\n' d3afb137ec09a3fdb34c08d8f2647e1aeb9c50e545f313033b8b0df924c358f9 /tmp/ctfe-asahi6-reading.sh | sha256sum -c -
+          bash /tmp/ctfe-asahi6-reading.sh
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
