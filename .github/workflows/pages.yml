@@ -2,7 +2,7 @@ name: Publish CTFE Web
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/pages.yml', 'ctfe-icon-update.tar.gz', 'ctfe-dining-heroes.tar.gz', 'ctfe-brand-language.tar.gz']
+    paths: ['.github/workflows/pages.yml', 'ctfe-icon-update.tar.gz', 'ctfe-dining-heroes.tar.gz', 'ctfe-brand-language.tar.gz', 'ctfe-waves-classics.tar.gz']
   workflow_dispatch:
 permissions:
   contents: read
@@ -148,6 +148,40 @@ jobs:
           page.write_text(doc.replace(v, 'app.js?v=ctfe-20261228-directory-1'))
           PYUPDATE
           node --check site/app.js
+      - name: Unify ornamental waves and publish the Classics reading
+        run: |
+          echo '572db4129c9dd7c00f18f34313c2f945e1b82a81da48717ce7b70dbfab28501e  ctfe-waves-classics.tar.gz' | sha256sum --check
+          tar -xzf ctfe-waves-classics.tar.gz -C site readings/classics/index.html ctfe-assets/classics-thumb.webp wave-rules.css
+          python - <<'PYWAVES'
+          from pathlib import Path
+          import re
+          root=Path('site')
+          css=root/'ctfe-bands.css'
+          original=css.read_text()
+          assert '.ctfe-chapter-rule' in original
+          override=root/'wave-rules.css'
+          css.write_text(original+'\n'+override.read_text())
+          override.unlink()
+          js=root/'ctfe-readings.js'
+          current=js.read_text()
+          pivot=',{id:"machinery-media",title:'
+          assert current.count(pivot)==1 and current.count('tomson:"tomson-41.jpg"')==1
+          current=current.replace(pivot, ',{id:"classics",title:{ja:"古典の一手｜今日を読み直す",zh:"古典的一手｜讀一點人生"}}'+pivot)
+          current=current.replace('tomson:"tomson-41.jpg"','tomson:"tomson-41.jpg",classics:"classics-thumb.webp"')
+          current, removed=re.subn(r'<img class="ctfe-reading-band-photo"[^>]*>', '', current)
+          assert removed==1
+          js.write_text(current)
+          bands_count=readings_count=0
+          for p in root.rglob('*.html'):
+              txt=p.read_text()
+              txt,a=re.subn(r'(href="[^"<>]*?ctfe-bands\.css)(?:\?[^"<>]*)?(")',r'\g<1>?v=ctfe-20261228-wave-1\2',txt)
+              txt,b=re.subn(r'(src="[^"<>]*?ctfe-readings\.js)(?:\?[^"<>]*)?(")',r'\g<1>?v=ctfe-20261228-readings-1\2',txt)
+              if a or b:p.write_text(txt)
+              bands_count+=a
+              readings_count+=b
+          assert bands_count>=7 and readings_count>=1,(bands_count,readings_count)
+          PYWAVES
+          node --check site/ctfe-readings.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
