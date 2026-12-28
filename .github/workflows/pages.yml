@@ -757,6 +757,36 @@ jobs:
           CTFENAV
           node --check site/food-machinery-ui.js
           node --check site/ctfe-route-loader.js
+      - name: Apply reviewed mobile layouts and unify page controls
+        run: |
+          set -euo pipefail
+          echo 'e6798a31f267a9a3ec275d64f577e0ac2dd61dfba1afbf1c24159efd26a59daa  ctfe-dec28-mobile-layout-and-controls.tar.gz' | sha256sum --check
+          tar -xzf ctfe-dec28-mobile-layout-and-controls.tar.gz -C site
+          python3 - <<'CTFELAYOUT'
+          from pathlib import Path
+          import re
+          site=Path('site')
+          add=b'<link rel="stylesheet" href="/ctfe-page-controls.css?v=ctfe-1228-mobile-layout"><script defer src="/ctfe-page-controls.js?v=ctfe-1228"></script>'
+          total=art=ui=0
+          for page in site.rglob('*.html'):
+              old=page.read_bytes()
+              if b'ctfe-release-id' not in old:continue
+              total+=1
+              assert old.count(b'</head>')==1
+              current=old.replace(b'</head>',add+b'</head>')
+              current,n=re.subn(rb'(ctfe-bands\.css\?v=)[^" ]+',rb'\g<1>ctfe-center-band-phone-2-1228',current)
+              art+=n
+              current,n=re.subn(rb'(ctfe-ui\.js\?v=)[^" ]+',rb'\g<1>ctfe-page-controls-1228',current)
+              ui+=n
+              if page==site/'food-logistics/index.html':
+                  current,n=re.subn(rb'<button class="logistics-to-top"[^>]*>[^<]*</button>',b'',current)
+                  assert n==1
+                  current=re.sub(rb'\.logistics-to-top\{[^{}]+\}',b'',current)
+              page.write_bytes(current)
+          assert (total,art,ui)==(19,12,12),(total,art,ui)
+          CTFELAYOUT
+          node --check site/ctfe-page-controls.js
+          node --check site/ctfe-ui.js
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
