@@ -3224,6 +3224,127 @@ jobs:
           CTFE_HOME_PHOTO_NAV
           node --check site/company-ui.js
           node --check site/bakery-ui.js
+      - name: Expand long homepage company stories in place
+        run: |
+          cat > story-fold.js <<'CTFE_STORY_SCRIPT'
+          (()=>{
+           'use strict';
+           const selector='#companyHomeCarouselSlot .company-feature-story,#bakeryHomeCarouselSlot .bakery-feature-story';
+           const state=new WeakMap();
+           const watched=new Set();
+           let scheduled=0,serial=0;
+           const queue=()=>{if(!scheduled)scheduled=requestAnimationFrame(scan);};
+           const observer=new ResizeObserver(queue);
+           function positions(body){
+             const tree=document.createTreeWalker(body,NodeFilter.SHOW_TEXT);
+             const rs=[];
+             for(let t=tree.nextNode();t;t=tree.nextNode()){
+               if(!t.nodeValue.trim())continue;
+               const range=document.createRange();
+               range.selectNodeContents(t);
+               for(const r of range.getClientRects()) if(r.width>0&&r.height>0)rs.push({top:r.top,bottom:r.bottom});
+             }
+             rs.sort((a,b)=>a.top-b.top);
+             const lines=[];
+             for(const r of rs){
+               const p=lines[lines.length-1];
+               if(p&&Math.abs(p.top-r.top)<4)p.bottom=Math.max(p.bottom,r.bottom);
+               else lines.push(r);
+             }
+             return lines;
+           }
+           function apply(body,rec){
+             const box=body.getBoundingClientRect();
+             if(box.width<1)return;
+             const css=getComputedStyle(body);
+             const key=[Math.round(box.width*4),css.fontSize,css.fontFamily,css.lineHeight,css.letterSpacing,body.textContent].join('|');
+             if(key===rec.key)return;
+             rec.key=key;
+             const lines=positions(body);
+             body.dataset.ctfeStoryLines=String(lines.length);
+             if(lines.length<15){
+               rec.button?.remove();rec.button=null;rec.open=false;
+               body.classList.remove('ctfe-story-collapsed');
+               body.style.removeProperty('--ctfe-story-preview-height');
+               return;
+             }
+             const after=lines[8].top, before=lines[7].bottom;
+             body.style.setProperty('--ctfe-story-preview-height',Math.max(0,Math.floor((after+before)/2-box.top))+'px');
+             if(!rec.button){
+               const locale=body.closest('article[lang],.company-feature-story[lang]')?.lang||
+                 window.CTFELang?.local?.(body.closest('#bakeryHomeCarouselSlot')?'bakery':'companies')||
+                 document.documentElement.lang||'';
+               const ja=locale.startsWith('ja');
+               const labels=ja?['続きを読む','閉じる']:['繼續閱讀','收合'];
+               const btn=document.createElement('button');
+               body.id ||= 'ctfe-home-story-'+(++serial);
+               btn.type='button';
+               btn.className='ctfe-home-story-toggle';
+               btn.setAttribute('aria-controls',body.id);
+               function update(){
+                 const label=labels[Number(rec.open)];
+                 body.classList.toggle('ctfe-story-collapsed',!rec.open);
+                 btn.setAttribute('aria-expanded',String(rec.open));
+                 btn.replaceChildren(document.createTextNode(label+' '));
+                 const arrow=document.createElement('span');
+                 arrow.setAttribute('aria-hidden','true');
+                 arrow.textContent=rec.open?'↑':'↓';
+                 btn.append(arrow);
+               }
+               btn.addEventListener('click',()=>{
+                 rec.open=!rec.open;
+                 update();
+                 if(!rec.open) requestAnimationFrame(()=>{
+                   if(btn.isConnected&&btn.getBoundingClientRect().top<0)btn.scrollIntoView({block:'center',behavior:'instant'});
+                 });
+               });
+               rec.button=btn;
+               body.after(btn);
+               update();
+             }
+           }
+           function scan(){
+             scheduled=0;
+             for(const body of watched)if(!body.isConnected){observer.unobserve(body);watched.delete(body);}
+             for(const body of document.querySelectorAll(selector)){
+               if(!watched.has(body)){watched.add(body);state.set(body,{key:null,button:null,open:false});observer.observe(body);}
+               apply(body,state.get(body));
+             }
+           }
+           function start(){
+             const surface=document.querySelector('#mainContent');
+             if(!surface)return;
+             new MutationObserver(records=>{
+               if(records.some(r=>r.target.closest?.('#companyHomeCarouselSlot,#bakeryHomeCarouselSlot')||
+                 [...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('#companyHomeCarouselSlot,#bakeryHomeCarouselSlot')||n.querySelector?.('#companyHomeCarouselSlot,#bakeryHomeCarouselSlot')))))queue();
+             }).observe(surface,{subtree:true,childList:true});
+             window.addEventListener('resize',queue,{passive:true});
+             document.fonts?.ready.then(()=>{for(const body of watched)state.get(body).key=null;queue();});
+             queue();
+           }
+           if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
+           else start();
+          })();
+          CTFE_STORY_SCRIPT
+          python3 - site <<'CTFE_STORY_FOLD'
+          from pathlib import Path
+          from sys import argv
+          root=Path(argv[1] if len(argv)>1 else 'site')
+          p=root/'index.html';s=p.read_text()
+          key='</body>'
+          assert s.count(key)==1
+          css='''
+          body #mainContent :is(#companyHomeCarouselSlot,#bakeryHomeCarouselSlot) .ctfe-story-collapsed{max-height:var(--ctfe-story-preview-height);overflow:hidden}
+          body #mainContent :is(#companyHomeCarouselSlot,#bakeryHomeCarouselSlot) button.ctfe-home-story-toggle{
+           display:inline-flex;align-items:center;gap:.35em;min-height:44px;padding:.4em .85em;margin:.45em 0 0;border:1px solid #a5bed0;border-radius:8px;background:#f1f7fb;color:#194c6b;font:inherit;font-weight:650;cursor:pointer
+          }
+          '''
+          head='</head>'; assert s.count(head)==1
+          s=s.replace(head,'<style id="ctfe-home-story-fold">'+css+'</style>'+head)
+          p.write_text(s.replace(key,'<script defer src="/ctfe-home-story-fold.js?v=1"></script>'+key))
+          (root/'ctfe-home-story-fold.js').write_text(Path('story-fold.js').read_text())
+          CTFE_STORY_FOLD
+          node --check site/ctfe-home-story-fold.js
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
