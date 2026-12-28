@@ -4186,6 +4186,26 @@ jobs:
           assert s.count(a)==1
           p.write_text(s.replace(a,b,1))
           CTFE_EMBLEM_LOWER
+      - name: Show ten hospitals initially in the home directory
+        run: |
+          python3 - site <<'CTFE_HOSPITAL_DIRECTORY_TEN'
+          from pathlib import Path
+          from sys import argv
+          root=Path(argv[1])
+          def once(s,a,b):
+           assert s.count(a)==1,(a,s.count(a))
+           return s.replace(a,b,1)
+          p=root/'name-directory.js'
+          s=p.read_text()
+          s=once(s,'const i=r.length-20;','const previewCount=a==="hospital"?10:20;const i=r.length-previewCount;')
+          s=once(s,'r.slice(0,20)','r.slice(0,previewCount)')
+          s=once(s,'r.slice(20)','r.slice(previewCount)')
+          p.write_text(s)
+          p=root/'index.html'
+          s=p.read_text()
+          p.write_text(once(s,'name-directory.js?v=ctfe-20261227-45','name-directory.js?v=ctfe-home-hospital-ten-1'))
+          CTFE_HOSPITAL_DIRECTORY_TEN
+          node --check site/name-directory.js
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
