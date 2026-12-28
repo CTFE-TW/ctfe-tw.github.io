@@ -629,6 +629,78 @@ jobs:
           node --check site/water-quality-ui.js
           node --check site/ctfe-route-loader.js
           grep -F 'ctfe-route-loader.js?v=ctfe-water-ja-gps-2' site/index.html >/dev/null
+      - name: Align logistics navigation and refresh released CTFE pages
+        run: |
+          set -euo pipefail
+          patchdir=$(mktemp -d)
+          base64 -d <<'CTFELOGISTICS' | tar -xz -C "$patchdir"
+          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
+          BgBQAAA=
+          CTFELOGISTICS
+          python3 "$patchdir/logistics/install.py" site
+          python3 "$patchdir/cache/install.py" site
+          node --check site/ctfe-convenience-1314.js
+          node --check site/ctfe-release-check.js
+          grep -Fq 'ctfe-release-id' site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
