@@ -1981,6 +1981,85 @@ jobs:
           </style></head>""",1)
           p.write_text(s)
           CTFEATLASFOCUS
+      - name: Explain the division of work across logistics facilities
+        run: |
+          python3 - <<'CTFELOGISTICSROLES'
+          from pathlib import Path
+          import re
+          p=Path('site/food-logistics/index.html')
+          s=p.read_text()
+          def edit(old,new):
+              global s
+              assert s.count(old)==1,(old,s.count(old))
+              s=s.replace(old,new,1)
+          edit('<p id="atlasIntro" class="atlas-intro"></p>', '<p id="atlasIntro" class="atlas-intro"></p><section class="logistics-division" aria-labelledby="divisionTitle" id="division"></section>')
+          edit("const A=(url,text)=>", """const divisionSources={
+           rsi:'https://scm.rsi.com.tw/rsiscis/portalcommon/about05-1.aspx',
+           campus:'https://7-11.com.tw/company/esg/news_detail.aspx?id=1095',
+           upcc:'https://www.upcc.com.tw/services.html',
+           tdc:'https://www.tdccorp.com.tw/edcontent_d.php?id=132&lang=tw&tb=2',
+           tdcList:'https://www.tdccorp.com.tw/edcontent.php?lang=tw&ot=all&tb=7',
+           px:'https://www.pxmart.com.tw/uploads/2022_e7dd315651.pdf#page=12',
+           pxNew:'https://www.pxmart.com.tw/about-us/news/全聯新聞/557',
+           cas:'https://cas.moa.gov.tw/AP0017/AP0017View?Company_ID=23060232&Emblem_ID=012899&Factory_ID=64007959&Material_NO=01',
+           wugu:'https://cas.moa.gov.tw/BM0061/BM0061Detail?Marst_AppType_NO=05&Marst_Flow_Status=90&Marst_NO=01202507080001&Marst_State=1&Marst_Type=A&Marst_Verification_ID=17602060'
+          };
+          const division=[
+           ['rsi','チェーン別にも、地域別にも','依通路與區域分工','中壢では康是美向けとスターバックス向けの拠点を設けた経緯があり、三峽・苗栗・關廟は地域配送を担う拠点として整備されました。','中壢曾分設康是美與星巴克的物流據點；三峽、苗栗、關廟則是因應區域配送而設。','rsi'],
+           ['upcc','低温品・中食・パンを分ける','低溫、鮮食與麵包分流','基隆では暖暖が低温物流、八堵が弁当などの中食物流。中壢にはパンを扱う拠点もあります。','在基隆，暖暖負責低溫物流，八堵負責便當等鮮食物流；中壢另有麵包物流中心。','upcc'],
+           ['tdc','地域ごとに複数の温度帯を扱う','在各地設多溫層物流中心','林口・大溪・瑞芳・大肚・雲林・高雄・花蓮を、全台物流は多温度帯の拠点として案内しています。','全台物流將林口、大溪、瑞芳、大肚、雲林、高雄及花蓮列為多溫層物流中心。','tdc'],
+           ['px','常温・冷蔵配送と生鮮加工は別','常溫、低溫配送與生鮮加工分工','観音・梧棲・岡山が常温、瑞芳が低温。岡山には配送用の物流センターと、肉などを加工する施設が同じ住所にあります。','觀音、梧棲、岡山負責常溫物流，瑞芳負責低溫物流；岡山同址另有肉品等生鮮加工設施。','pxNew']
+          ];
+          const localRoles={
+           'RSI-02':['開設時は、地域に近い場所から店舗へ届ける分散型拠点として整備されました。','設立時定位為前端分散型物流中心，就近支援區域配送。','rsi'],
+           'RSI-03':['2005年の改修時に、社史では「康是美」の拠点と記されています。現在の専用拠点という意味ではありません。','公司沿革記載，2005 年整建的是康是美據點；不代表現在仍為專用倉。','rsi'],
+           'RSI-04':['社史では2006年にスターバックス向け拠点の改修が完了。合江路にある低温通過型の第三DCとは住所が異なります。','公司沿革記載，星巴克據點於 2006 年完成整建，與合江路上的低溫轉運據點地址不同。','rsi'],
+           'RSI-07':['2014年に旧観音DCを大園へ移し、無印良品、統健、統一藥品の物流を集約しました。','2014 年由原觀音 DC 遷至大園，整合無印良品、統健與統一藥品的物流。','rsi'],
+           'RSI-09':['2009年に、地域に近い側で配送を担う分散型拠点として開設されました。','2009 年設立，定位為就近支援區域配送的前端分散型據點。','rsi'],
+           'RSI-11':['同じ新市園区でも、捷盟は常温、統昶は冷蔵・冷凍、大智通はEC、統一速達は宅配と分担しています。','同在新市物流園區，捷盟負責常溫物流，統昶負責冷鏈，大智通負責電商物流，統一速達負責宅配。','campus'],
+           'RSI-13':['2001年の移転時に、取り扱い品目を幅広くカバーする拠点へ転換しました。','2001 年遷建時，轉型為全品項物流中心。','rsi'],
+           'RSI-15':['2002年に路竹DCを移転・拡張し、地域配送のための分散型拠点として設けられました。','2002 年由路竹 DC 遷建擴充，作為分擔區域配送的前端據點。','rsi'],
+           'UPCC-01':['同じ基隆市暖暖区にある八堵中食物流センターとは別住所の低温拠点です。','與同在基隆市暖暖區的八堵鮮食物流中心不同址，這裡是低溫物流據點。',''],
+           'UPCC-02':['基隆の暖暖低温物流センターとは別拠点で、弁当などの中食を扱います。','八堵與暖暖低溫物流中心是不同據點，主要類別為便當等鮮食。',''],
+           'UPCC-06':['中壢に複数ある統昶の拠点のうち、名称に「麵包」とあるパン物流拠点です。','統昶在中壢有多個據點，這個中心專列為麵包物流。',''],
+           'TDC-03':['営業拠点一覧に掲載されていますが、公開された拠点別の温度帯の内訳は確認できません。','列於官方營業據點，公開資料未確認此處各溫層的作業範圍。','tdcList'],
+           'TDC-04':['全台物流は楓子瀨路5巷2号、全聯の低温拠点は同じ通りの1号。近接していますが運営は別です。','全台物流在楓子瀨路 5 巷 2 號，全聯低溫中心在同巷 1 號，兩者鄰近但營運不同。','tdcList'],
+           'PX-01':['常温商品の北部向け供給を担う物流園区です。北部の低温品は別に瑞芳の拠点があります。','供應北部門市常溫商品；北部的低溫物流另有瑞芳據點。','px'],
+           'PX-02':['常温商品の中部向け供給を担います。全台物流の大肚拠点とは別系統です。','供應中部門市常溫商品，與全台物流的大肚據點屬不同體系。','px'],
+           'PX-03':['南部向けの常温配送拠点です。同じ住所の善美的・岡山工場は、生鮮加工を担う別項目です。','供應南部門市常溫商品。同址的善美的岡山廠負責生鮮加工，兩者分開列示。','px'],
+           'PX-04':['北部の低温商品について、仕分け・配送・返品まで温度を管理する拠点です。','負責北部低溫商品，從理貨、配送到退貨都實施溫度管控。','px'],
+           'PX-09':['農業部のCAS資料には肉品の登録があります。五股の青果処理拠点とは住所・作業が異なります。','農業部 CAS 資料列有肉品驗證；與五股蔬果處理據點的地址及功能不同。','wugu'],
+           'PX-11':['CAS資料で肉品加工を確認できます。同じ住所の常温物流センターとは担当工程が違います。','農業部 CAS 資料可查到肉品加工，與同址常溫物流中心負責不同流程。','cas']
+          };
+          for(const id of ['TDC-01','TDC-02','TDC-05','TDC-06','TDC-07','TDC-08']){
+           localRoles[id]=['全台物流が多温度帯の拠点として案内しています。拠点ごとの温度帯や取扱品目までは公表資料から特定していません。','全台物流列為多溫層物流中心；個別溫層及處理品項未逐項確認。','tdc'];
+          }
+          function divisionLink(k){return k&&divisionSources[k]?A(divisionSources[k],T('出典','來源')):''}
+          function showDivision(){
+           $('division').innerHTML='<h2 id="divisionTitle">'+T('4系統の物流は、どう分かれている？','四個物流體系，怎麼分工？')+'</h2><div class="division-campus"><strong>'+T('同じ園区でも役割は別：統一・新市','同一園區，不同分工：統一新市')+'</strong><p>'+T('捷盟は常温、統昶は冷蔵・冷凍、大智通はEC、統一速達は宅配を担当。新市では役割の違う会社が一つの園区に集まっています。','捷盟做常溫物流、統昶做冷鏈、大智通做電商物流、統一速達做宅配。新市把不同物流工作集中在同一園區。')+' '+divisionLink('campus')+'</p></div><div class="division-grid">'+division.map(([k,j,z,bodyJ,bodyZ,source])=>'<article class="division-card" style="--division-color:'+atlasColors[k]+'"><small>'+E(D.companies[k].name)+'</small><h3>'+E(T(j,z))+'</h3><p>'+E(T(bodyJ,bodyZ))+' '+divisionLink(source)+'</p></article>').join('')+'</div>';
+          }
+          function facilityRole(r){const row=localRoles[r.id];return row?'<div class="facility-division"><strong>'+T('この拠点の分担','這個據點的分工')+'</strong><p>'+E(T(row[0],row[1]))+' '+divisionLink(row[2])+'</p></div>':'';}
+          const A=(url,text)=>""")
+          edit('function draw(){atlas.querySelector','function draw(){showDivision();atlas.querySelector')
+          edit("""E(roleLead(r))+'</p>'+(note?""","""E(roleLead(r))+'</p>'+facilityRole(r)+(note?""")
+          s=s.replace('</head>',"""<style>
+          .logistics-division{margin:14px 0 17px;padding:13px 14px 14px;border:1px solid #9cbfd3;border-radius:10px;background:#ecf5f9;color:#183e55}
+          .logistics-division h2{margin:0 0 10px;font-size:clamp(1.15rem,3vw,1.42rem);line-height:1.35}
+          .division-campus{padding:10px 12px;border-radius:7px;background:#174560;color:#fff;margin:0 0 10px}
+          .division-campus strong{font-size:1rem}.division-campus p{margin:3px 0 0}.division-campus a{color:white}
+          .division-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+          .division-card{margin:0;border:1px solid #c8dbe6;border-inline-start:4px solid var(--division-color);background:white;border-radius:7px;padding:8px 10px}
+          .division-card h3{margin:2px 0 3px;font-size:1rem;line-height:1.35;color:#163d55}
+          .division-campus p,.division-card p,.facility-division p{font-size:.93rem;line-height:1.6}
+          .division-card p,.facility-division p{margin:0}
+          .division-card small{color:var(--division-color);font-weight:750}
+          .logistics-division a,.facility-division a{font-size:.8rem;white-space:nowrap}
+          .facility-division{margin:8px 0;padding:8px 10px;border:1px solid #d1e3ee;border-inline-start:3px solid #397698;border-radius:6px;background:#eef6fa;color:#1b425a}
+          .facility-division strong{display:block;margin-bottom:3px;font-size:.88rem}
+          @media(max-width:640px){.division-grid{grid-template-columns:1fr;gap:6px}.logistics-division{padding:10px}.division-card{padding:7px 8px}}
+          </style></head>""",1)
+          p.write_text(s)
+          CTFELOGISTICSROLES
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
