@@ -4300,6 +4300,54 @@ jobs:
           assert '周辺地域を見る（施設位置未確認）' in s and "const pinHold=r.id==='UPCC-18'" in s
           p.write_text(s[:start]+fixed+s[end:])
           CTFE_LOGISTICS_MAP_FIX
+      - name: Restore two verified hospital exterior photographs
+        run: |
+          mkdir -p site/ctfe-assets/hospital-photos
+          curl -fSsL --max-time 25 --retry 2 'https://upload.wikimedia.org/wikipedia/commons/c/c2/New_Taipei_Municipal_TuCheng_Hospital.jpg' -o site/ctfe-assets/hospital-photos/tu-cheng.jpg
+          curl -fSsL --max-time 25 --retry 2 'https://upload.wikimedia.org/wikipedia/commons/0/05/TPECH_Zhongxing_Branch_front_side_20221219.jpg' -o site/ctfe-assets/hospital-photos/tpech-zhongxing.jpg
+          sha256sum -c <<'CTFE_HOSPITAL_JPEG'
+          12e9be3f82ad29ca45f0270299d2c8d3e9aef093f26db0c410ab39258f76d002  site/ctfe-assets/hospital-photos/tu-cheng.jpg
+          e956b2afaa5c96e27198152e665bf197f0c607840803041e50deb1cde1ee65b4  site/ctfe-assets/hospital-photos/tpech-zhongxing.jpg
+          CTFE_HOSPITAL_JPEG
+          node <<'CTFE_HOSPITAL_PHOTOS'
+          const fs=require('node:fs'), assert=require('node:assert/strict'), path=require('node:path');
+          const root='site';
+          const dbPath=path.join(root,'hospital-db.js');
+          global.window={}; require('./'+dbPath);
+          const db=window.TAIWAN_HOSPITAL_DB;
+          const tu=db.photos.find(i=>i.hospitalId==='H024');
+          assert.match(tu.imageUrl,/^https:\/\/www\.ntpc\.gov\.tw\//);
+          assert.match(tu.license,/政府資料開放/);
+          assert(!db.photos.some(i=>i.hospitalId==='H035'));
+          assert.equal(db.hospitals.find(i=>i.id==='H035').name,'臺北市立聯合醫院');
+          const asset='https://ctfe-tw.github.io/ctfe-assets/hospital-photos/';
+          Object.assign(tu,{imageUrl:asset+'tu-cheng.jpg',sourcePage:'https://commons.wikimedia.org/wiki/File:New_Taipei_Municipal_TuCheng_Hospital.jpg',resolution:'3072 × 2048',author:'新北市政府',attribution:'新北市政府（Wikimedia Commons）',checkedAt:'2026-12-29'});
+          db.photos.push({hospitalId:'H035',imageUrl:asset+'tpech-zhongxing.jpg',sourcePage:'https://commons.wikimedia.org/wiki/File:TPECH_Zhongxing_Branch_front_side_20221219.jpg',imageType:'建物外觀',resolution:'2912 × 2080',author:'Yu tptw',license:'CC BY-SA 4.0',licenseUrl:'https://creativecommons.org/licenses/by-sa/4.0/',attribution:'Yu tptw · CC BY-SA 4.0',checkedAt:'2026-12-29',campusLabelZh:'中興院區（代表照片）',campusLabelJa:'中興院区（代表写真）'});
+          db.meta.displayablePhotoCount=db.photos.length;
+          fs.writeFileSync(dbPath,'window.TAIWAN_HOSPITAL_DB='+JSON.stringify(db)+';\n');
+          const uiPath=path.join(root,'hospital-ui.js');
+          let ui=fs.readFileSync(uiPath,'utf8');
+          const before='${S.has(n.id)?`<details class="hospital-feature-credit">';
+          assert.equal(ui.split(before).length,2);
+          const caption='${S.get(n.id)?.campusLabelZh?`<p style="margin:4px 12px;font-size:.875rem">${h(hospitalUiText(S.get(n.id).campusLabelZh,S.get(n.id).campusLabelJa))}</p>`:""}';
+          fs.writeFileSync(uiPath,ui.replace(before,()=>caption+before));
+          const rx=/(\bhospital-(?:db|ui)\.js)\?v=[a-zA-Z0-9.-]+/g;
+          let changes=0;
+          function walk(dir){
+            for(const e of fs.readdirSync(dir,{withFileTypes:true})){
+              const p=path.join(dir,e.name);
+              if(e.isDirectory()){ if(!['ctfe-assets','node_modules'].includes(e.name))walk(p); continue; }
+              if(!e.name.endsWith('.html')&&!['ctfe-route-loader.js','sw.js','service-worker.js'].includes(e.name))continue;
+              const s=fs.readFileSync(p,'utf8'), v=s.replace(rx,'$1?v=ctfe-hospital-photo-1229');
+              if(s!==v){fs.writeFileSync(p,v);changes++;}
+            }
+          }
+          walk(root);
+          assert(changes>=1);
+          assert(fs.readFileSync(path.join(root,'index.html'),'utf8').includes('hospital-db.js?v=ctfe-hospital-photo-1229'));
+          CTFE_HOSPITAL_PHOTOS
+          node --check site/hospital-db.js
+          node --check site/hospital-ui.js
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
