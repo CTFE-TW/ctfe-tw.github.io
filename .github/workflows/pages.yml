@@ -4147,6 +4147,18 @@ jobs:
           assert s.count(a)==1
           p.write_text(s.replace(a,b,1))
           CTFE_DB_ENTRY_MASK
+      - name: Add a little space above and below the entrance emblem
+        run: |
+          python3 - site <<'CTFE_EMBLEM_SPACE'
+          from pathlib import Path
+          from sys import argv
+          p=Path(argv[1] if len(argv)>1 else 'site')/'index.html'
+          s=p.read_text()
+          a='.ctfe-db-entry-emblem{margin:clamp(21px,4vw,42px) auto 14px;width:clamp(148px,49vw,224px);'
+          b=a.replace('margin:clamp(21px,4vw,42px) auto 14px','margin:clamp(30px,5vw,52px) auto 24px')
+          assert s.count(a)==1
+          p.write_text(s.replace(a,b,1))
+          CTFE_EMBLEM_SPACE
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
