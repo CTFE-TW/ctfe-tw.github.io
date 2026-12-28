@@ -823,6 +823,38 @@ jobs:
           ''')
           p.write_text(text)
           CTFENEWSWRAP
+      - name: Add source photo links to verified logistics records
+        run: |
+          python3 - <<'CTFELOGISTICSPHOTOS'
+          from pathlib import Path
+          import json,re
+          p=Path('site/food-logistics/index.html')
+          s=p.read_text()
+          links={'RSI-04': {'address': '桃園市中壢區自強六路5號', 'url': 'https://www.shinryo.com.tw/perfor.html#:~:text=%E4%B8%AD%E5%A3%A2%E6%8D%B7%E7%9B%9F%E6%98%9F%E5%B7%B4%E5%85%8B%E7%89%A9%E6%B5%81%E4%B8%AD%E5%BF%83', 'ja': '施工時の倉庫内｜台湾新菱（2019年の工事）', 'zh': '施工案例的倉庫內部｜台灣新菱（2019年工程）'}, 'RSI-06': {'address': '桃園市蘆竹區海山路163號', 'url': 'https://www.endlos.com.tw/instanceshow/6#:~:text=%E6%8D%B7%E7%9B%9F%E7%89%A9%E6%B5%81_%E8%98%86%E7%AB%B9DC', 'ja': '倉庫内｜照明の施工事例', 'zh': '倉庫內部｜照明工程案例'}, 'UPCC-02': {'address': '基隆市暖暖區八堵路165-8號', 'url': 'https://commons.wikimedia.org/wiki/File:Badu_Fresh_Food_Logistics_Center,_Uni-President_Cold_Chain_20220626.jpg', 'ja': '外観｜2022年6月撮影・Wikimedia Commons', 'zh': '外觀｜2022年6月拍攝・維基共享資源'}, 'UPCC-11': {'address': '台中市西屯區工業區三路7號', 'url': 'https://www.shinryo.com.tw/perfor.html#:~:text=%E7%B5%B1%E6%98%B6%E5%8F%B0%E4%B8%AD%E4%BD%8E%E6%B8%A9%E7%89%A9%E6%B5%81%E4%B8%AD%E5%BF%83', 'ja': '建設時の外観｜台湾新菱（2014年の工事）', 'zh': '興建時外觀｜台灣新菱（2014年工程）'}, 'UPCC-17': {'address': '花蓮縣吉安鄉仁和村南海八街206號', 'url': 'https://www.yidar.com.tw/post/%E7%B5%B1%E6%98%B6%E8%8A%B1%E8%93%AEdc', 'ja': '外観｜億達工程の花蓮DC施工事例', 'zh': '外觀｜億達工程的花蓮DC案例'}, 'TDC-03': {'address': '桃園市楊梅區電研路68號', 'url': 'https://ems.tdccorp.com.tw/download/Yangmei_Invitation_card.pdf#page=1', 'ja': '外観｜全台物流の案内・PDF 1ページ左下（街景）', 'zh': '外觀｜全台物流說明・PDF 第1頁左下（街景）'}, 'TDC-05': {'address': '台中市大肚區萬興路60號', 'url': 'https://support.1shop.tw/wp-content/uploads/2023/05/%E5%85%A8%E5%AE%B6%E7%89%A9%E6%B5%81%E7%9B%B4%E5%AF%84%E7%B0%A1%E4%BB%8B.pdf#page=2', 'ja': '外観｜全家の物流案内・PDF 2ページ', 'zh': '外觀｜全家物流介紹・PDF 第2頁'}, 'TDC-06': {'address': '雲林縣虎尾鎮光復路123號', 'url': 'https://ems.tdccorp.com.tw/download/YLDC.pdf#page=4', 'ja': '外観｜全台物流の案内・PDF 4ページ左下（当時の写真）', 'zh': '外觀｜全台物流說明・PDF 第4頁左下（當時照片）'}, 'PX-01': {'address': '桃園市觀音區工業七路10號', 'url': 'https://chuankanng.com/project_case/%E5%85%A8%E9%80%A3%E8%A7%80%E9%9F%B3%E7%89%A9%E6%B5%81%E5%9C%92%E5%8D%80a%E3%80%81b%E6%A3%9F/', 'ja': 'A・B棟の外観｜泉鋼の施工事例', 'zh': 'A、B棟外觀｜泉鋼工程案例'}, 'PX-04': {'address': '新北市瑞芳區楓子瀨路5巷1號', 'url': 'https://www.pxmart.com.tw/Api/Images/uploads/2021_6ce8ddeefb.pdf#page=12', 'ja': '外観｜全聯2021年報告書・PDF 12ページ左上', 'zh': '外觀｜全聯2021年報告書・PDF 第12頁左上'}, 'PX-06': {'address': '台中市潭子區中山路三段189號', 'url': 'https://www.shinryo.com.tw/perfor.html#:~:text=%E5%8F%B0%E7%81%A3%E5%96%84%E7%BE%8E%E7%9A%84%E5%8F%B0%E4%B8%AD%E6%BD%AD%E5%AD%90%E8%94%AC%E6%9E%9CDC', 'ja': '建物外観｜台湾新菱（2019年の工事）', 'zh': '建物外觀｜台灣新菱（2019年工程）'}, 'PX-09': {'address': '新北市五股區五工六路35號3、4、5樓', 'url': 'https://chuankanng.com/projects/logistics-and-warehousing/#:~:text=%E5%96%84%E7%BE%8E%E7%9A%84%E4%BA%94%E8%82%A1%E7%94%9F%E9%AE%AE%E8%99%95%E7%90%86%E4%B8%AD%E5%BF%83', 'ja': '生鮮加工拠点の外観｜泉鋼の施工事例', 'zh': '生鮮處理中心外觀｜泉鋼工程案例'}, 'PX-11': {'address': '高雄市岡山區本工東一路6號', 'url': 'https://www.shinryo.com.tw/perfor.html#:~:text=%E5%85%A8%E8%81%AF%E5%B2%A1%E5%B1%B1PC%E4%B8%80%2C%E4%BA%8C%E5%BB%A0%E4%BD%8E%E6%B8%A9%E6%A9%9F%E9%9B%BB', 'ja': '岡山物流園区の外観｜台湾新菱（2021年の工事）', 'zh': '岡山物流園區外觀｜台灣新菱（2021年工程）'}}
+          start=s.index('const D=')+len('const D=')
+          data,n=json.JSONDecoder().raw_decode(s[start:])
+          assert len(data['records'])==63
+          for r in data['records']:
+              if r['id'] not in links: continue
+              a=links[r['id']]
+              assert not r['photo'] and r['a'].replace('臺','台').strip()==a['address'], r['id']
+              r['photoRef']={k:a[k] for k in ('url','ja','zh')}
+          assert sum('photoRef' in r for r in data['records'])==len(links)
+          s=s[:start]+json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+s[start+n:]
+          def replace(old,new):
+              global s
+              assert s.count(old)==1,old
+              s=s.replace(old,new)
+          replace('function card(r){',"""function photoReference(r,withName=false){const ref=r.photoRef;const label=T('掲載元で写真を見る','前往來源查看照片');return '<div class="photo-reference" data-photo-ref="'+E(r.id)+'">'+(withName?'<strong>'+E(T(r.j,r.n))+'</strong>':'')+A(ref.url,label+' ↗')+'<small>'+E(ref[lang])+'</small></div>';}
+          function card(r){""")
+          replace(""":'<div class="nophoto">""",""":r.photoRef?photoReference(r):'<div class="nophoto">""")
+          replace("E(p[lang])+' · '+A(p.source,T('出典','來源'))+'</figcaption></figure>').join('')+'</div>';","E(p[lang])+' · '+A(p.source,T('出典','來源'))+'</figcaption></figure>').join('')+rs.filter(r=>r.photoRef).map(r=>photoReference(r,true)).join('')+'</div>';")
+          replace('画像ごとに出典を記載しています。','掲載写真と、掲載元で見られる写真へのリンクです。')
+          replace('每張圖片均附來源；無法確認拍攝據點的公司介紹照片，均另行標示。','含本站刊載照片及外部照片來源連結；公司介紹照片另行標示。')
+          s=s.replace('</head>','<style>.photo-reference{display:grid;gap:5px;align-content:center;min-height:75px;padding:10px 14px;background:#f0f6f8;border-bottom:1px solid #d9e1e6;line-height:1.45}.photo-reference a{justify-self:start;color:#164968;font-weight:700;padding:5px 0}.photo-reference small{color:#415f71}.gallery .photo-reference{border:1px solid #d9e1e6;border-radius:8px;min-height:105px}</style></head>',1)
+          assert 'photoReference(r,true)' in s
+          p.write_text(s)
+          CTFELOGISTICSPHOTOS
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
