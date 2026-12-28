@@ -4106,6 +4106,35 @@ jobs:
           p.write_bytes(asset)
           CTFE_DB_ENTRY_PATCH
           node --check site/app.js
+      - name: Add previous and next hospital controls above the homepage photo
+        run: |
+          python3 - site <<'CTFE_HOSPITAL_PHOTO_NAV'
+          from pathlib import Path
+          from sys import argv
+          root=Path(argv[1] if len(argv)>1 else 'site')
+          def once(s,b,a):
+           assert s.count(b)==1,(b,s.count(b))
+           return s.replace(b,a,1)
+          p=root/'hospital-ui.js';s=p.read_text()
+          begin=s.index('function G(i="home"){')
+          nav_start=s.index('<nav class="ctfe-entity-navigation"',begin)
+          nav_end=s.index('</nav>',nav_start)+len('</nav>')
+          nav=s[nav_start:nav_end]
+          assert 'data-hospital-home-slide="prev"' in nav and 'data-hospital-home-slide="next"' in nav
+          top=nav.replace('class="ctfe-entity-navigation"','class="ctfe-entity-navigation ctfe-photo-nav"').replace('data-hospital-home-slide=','data-photo-nav-step data-hospital-home-slide=').replace('"切換醫院","病院の切り替え"','"相片上方切換醫院","写真上の病院切り替え"')
+          marker='return`<article class="hospital-feature-slide">'
+          s=once(s,marker,'return`${i==="home"?`'+top+'`:""}<article class="hospital-feature-slide">')
+          s=once(s,'function z(t,i="home"){','function z(t,i="home",fromTop=false){')
+          s=once(s,'n.innerHTML=G(i);const t=n.querySelector("h3");if(t){t.tabIndex=-1;t.focus({preventScroll:true})}',
+           '''n.innerHTML=G(i);if(fromTop){requestAnimationFrame(()=>n.querySelector(`[data-photo-nav-step][data-hospital-home-slide="${t}"]`)?.focus({preventScroll:true}));return}const heading=n.querySelector("h3");if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}''')
+          s=once(s,'z(s.dataset.hospitalHomeSlide,s.dataset.hospitalSlideContext||"home")','z(s.dataset.hospitalHomeSlide,s.dataset.hospitalSlideContext||"home",s.hasAttribute("data-photo-nav-step"))')
+          p.write_text(s)
+          p=root/'index.html';s=p.read_text()
+          s=once(s,'hospital-ui.js?v=ctfe-home-hospital-briefs-1','hospital-ui.js?v=ctfe-hospital-photo-nav-1')
+          s=once(s,':is(#companyHomeCarouselSlot,#bakeryHomeCarouselSlot)>.ctfe-photo-nav',':is(#companyHomeCarouselSlot,#bakeryHomeCarouselSlot,#hospitalHomeCarouselSlot)>.ctfe-photo-nav')
+          p.write_text(s)
+          CTFE_HOSPITAL_PHOTO_NAV
+          node --check site/hospital-ui.js
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
