@@ -4244,6 +4244,11 @@ jobs:
           curl -fSsL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/workflows/asahi6-reading-release.sh" -o /tmp/ctfe-asahi6-reading.sh
           printf '%s  %s\n' d3afb137ec09a3fdb34c08d8f2647e1aeb9c50e545f313033b8b0df924c358f9 /tmp/ctfe-asahi6-reading.sh | sha256sum -c -
           bash /tmp/ctfe-asahi6-reading.sh
+      - name: Add the UPSC Taipei reading in Japanese and Taiwan Traditional Chinese
+        run: |
+          curl -fSsL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/workflows/upsc-taipei-reading-release.sh" -o /tmp/ctfe-upsc-taipei-reading.sh
+          printf '%s  %s\n' d20e3ca0722bae9661355d72268c674e9863f43174e132a2df61d0b2b8bab4f0 /tmp/ctfe-upsc-taipei-reading.sh | sha256sum -c -
+          bash /tmp/ctfe-upsc-taipei-reading.sh
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
