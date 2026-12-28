@@ -287,6 +287,35 @@ jobs:
           grep -Fq 'supply-network-ui.js?v=ctfe-onigiri-feature-1' site/index.html
           grep -Fq 'supply-network.css?v=ctfe-onigiri-width-2' site/index.html
           sed -i 's/supply-network-ui.js?v=ctfe-onigiri-feature-1/supply-network-ui.js?v=ctfe-onigiri-photos-1/;s/supply-network.css?v=ctfe-onigiri-width-2/supply-network.css?v=ctfe-onigiri-photos-1/' site/index.html
+      - name: Make video links easy to copy and localize the rice entrance
+        run: |
+          python - <<'PYCOPY'
+          from pathlib import Path
+          root = Path('site')
+          def once(s,a,b):
+              assert s.count(a)==1,a
+              return s.replace(a,b)
+          p=root/'ctfe-machinery-media.js'
+          s=p.read_text()
+          old='<button type="button" data-media-copy="${c(t)}">${l("リンクをコピー","複製連結")}</button><p data-media-copy-status role="status"></p>'
+          s=once(s,old,'')
+          anchor='${l("このページで再生","在本頁播放")}</button><details class="ctfe-media-fallback">'
+          s=once(s,anchor,'${l("このページで再生","在本頁播放")}</button><div class="ctfe-media-share"><button type="button" class="ctfe-media-copy-link" data-media-copy="https://www.youtube.com/watch?v=${c(e.video)}">${l("リンクをコピー","複製連結")}</button><p data-media-copy-status role="status"></p></div><details class="ctfe-media-fallback">')
+          p.write_text(once(s,'t.append(a);a.select()','t.append(a);a.focus();a.select();a.setSelectionRange?.(0,a.value.length)'))
+          p=root/'ctfe-machinery-media.css'
+          p.write_text(p.read_text()+'\n.ctfe-media-share{margin-top:.55rem}.ctfe-media-copy-link{display:inline-flex;align-items:center;min-height:44px;padding:7px 12px;border:1px solid var(--line,#aac6d8);border-radius:var(--ctfe-control-radius,6px);background:var(--surface,#fff);color:var(--primary-dark,#1b4961);font:inherit;font-weight:650;cursor:pointer}.ctfe-media-copy-link:hover{border-color:var(--primary,#245981)}.ctfe-media-share [data-media-copy-status]:empty{display:none}.ctfe-media-share input{display:block;width:100%;box-sizing:border-box;margin-top:.35rem;font:inherit}\n')
+          p=root/'machinery-media/index.html'
+          s=once(p.read_text(),'ctfe-machinery-media.js?v=67','ctfe-machinery-media.js?v=ctfe-video-copy-1')
+          p.write_text(once(s,'ctfe-machinery-media.css?v=ctfe-20261227-39','ctfe-machinery-media.css?v=ctfe-video-copy-1'))
+          p=root/'supply-network-ui.js'
+          old='function h(){return`<section class="sn-entry"><span>從米到鮮食</span><h2>一個飯糰背後，哪些企業一起工作？</h2><a href="#supply-network">走進鮮食供應網 →</a></section>`}'
+          new='function h(){const ja=window.CTFELang?.site?.()==="ja";return`<section class="sn-entry" lang="${ja?"ja":"zh-Hant"}"><span>${l(ja,"從米到鮮食","お米からおにぎりへ")}</span><h2>${l(ja,"一個飯糰背後，哪些企業一起工作？","おにぎりは、どんな企業が支えている？")}</h2><a href="#supply-network">${l(ja,"走進鮮食供應網 →","おにぎりを支える供給網を見る →")}</a></section>`}'
+          p.write_text(once(p.read_text(),old,new))
+          p=root/'index.html'
+          p.write_text(once(p.read_text(),'supply-network-ui.js?v=ctfe-onigiri-photos-1','supply-network-ui.js?v=ctfe-onigiri-photos-2'))
+          PYCOPY
+          node --check site/ctfe-machinery-media.js
+          node --check site/supply-network-ui.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
