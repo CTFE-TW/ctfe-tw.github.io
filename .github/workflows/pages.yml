@@ -2113,6 +2113,64 @@ jobs:
               assert '-webkit-line-clamp:2' in css and '.news-row[open]>summary>.row-title' in css
           CTFEHOMENEWS
           node --check site/ctfe-review-news.js
+      - name: Wrap the two Japanese navigation labels at word boundaries
+        run: |
+          python3 - <<'CTFEWORDWRAP'
+          from pathlib import Path
+          import re
+          root=Path('site')
+          p=root/'ctfe-dining-navigation.js'
+          s=p.read_text()
+          start="function sync(){"
+          assert s.count(start)==1
+          helper="""function splitNavLabel(link,first,second){
+           if(!link||link.querySelector(':scope > .ctfe-nav-word-pair'))return;
+           const pair=document.createElement('span');pair.className='ctfe-nav-word-pair';
+           for(const word of [first,second]){const part=document.createElement('span');part.textContent=word;pair.append(part);}
+           link.replaceChildren(pair);
+           link.setAttribute('aria-label',first+second);
+          }
+          function clearNavSplit(link){
+           if(!link?.querySelector(':scope > .ctfe-nav-word-pair'))return;
+           link.textContent=link.textContent;
+           link.removeAttribute('aria-label');
+          }
+          """
+          s=s.replace(start,helper+start,1)
+          anchor="  if(news&&news.textContent!==t[1])news.textContent=t[1];"
+          assert s.count(anchor)==1
+          s=s.replace(anchor,"""  const chain=nav.querySelector(':scope > a[href^="/chains/"]');
+            if(lang==='ja'){
+              splitNavLabel(news,'業界','ニュース');
+              splitNavLabel(chain,'外食','チェーン');
+            }else{
+              clearNavSplit(news);clearNavSplit(chain);
+              if(news){news.removeAttribute('aria-label');if(news.textContent!==t[1])news.textContent=t[1];}
+              if(chain&&chain.getAttribute('aria-label')==='外食チェーン')chain.removeAttribute('aria-label');
+              if(chain?.textContent==='外食チェーン')chain.textContent='臺灣連鎖餐飲';
+            }""",1)
+          p.write_text(s)
+          p=root/'ctfe-dining-navigation.css'
+          with p.open('a') as o:
+           o.write("""
+          /* Preserve word boundaries in Japanese nav; no change to other labels. */
+          .ctfe-nav-word-pair{white-space:nowrap;text-align:center}
+          @media (max-width:720px){
+           html[lang^=ja] body :is(.ctfe-primary-nav,.ctfe-unified-nav)>a:has(>.ctfe-nav-word-pair){padding-inline:2px!important}
+           html[lang^=ja] body :is(.ctfe-primary-nav,.ctfe-unified-nav) .ctfe-nav-word-pair>span{display:block;white-space:nowrap}
+          }
+          """)
+          count={'css':0,'js':0}
+          for p in root.rglob('*.html'):
+           s=p.read_text()
+           initial=s
+           for suffix in count:
+            s,n=re.subn(r'(ctfe-dining-navigation\.'+suffix+r'\?v=)[^"\s]+',r'\g<1>ctfe-ja-nav-words-1',s)
+            count[suffix]+=n
+           if s!=initial:p.write_text(s)
+          assert count['css'] and count['css']==count['js'],count
+          CTFEWORDWRAP
+          node --check site/ctfe-dining-navigation.js
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
