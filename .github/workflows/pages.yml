@@ -2,7 +2,7 @@ name: Publish CTFE Web
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/pages.yml', 'ctfe-icon-update.tar.gz', 'ctfe-dining-heroes.tar.gz', 'ctfe-brand-language.tar.gz', 'ctfe-waves-classics.tar.gz', 'ctfe-classics-v61-overlay.tar.gz', 'ctfe-onigiri-feature.tar.gz', 'ctfe-onigiri-photos.tar.gz']
+    paths: ['.github/workflows/pages.yml', 'ctfe-icon-update.tar.gz', 'ctfe-dining-heroes.tar.gz', 'ctfe-brand-language.tar.gz', 'ctfe-waves-classics.tar.gz', 'ctfe-classics-v61-overlay.tar.gz', 'ctfe-onigiri-feature.tar.gz', 'ctfe-onigiri-photos.tar.gz', 'ctfe-rice-makers-home.tar.gz']
   workflow_dispatch:
 permissions:
   contents: read
@@ -316,6 +316,35 @@ jobs:
           PYCOPY
           node --check site/ctfe-machinery-media.js
           node --check site/supply-network-ui.js
+      - name: Use manufacturer logos in the compact home entrance
+        run: |
+          echo '625d2e8ea0759450f2091f859d4a66e80b7c1e31069716804704d840cdac6de7  ctfe-rice-makers-home.tar.gz' | sha256sum --check
+          tar -xzf ctfe-rice-makers-home.tar.gz -C site ctfe-assets/rice-maker-lianhwa.png ctfe-assets/rice-maker-upsc.svg ctfe-assets/rice-maker-kacs.png
+          python - <<'PYLOGO'
+          from pathlib import Path
+          d=Path('site')
+          p=d/'ctfe-ui.js'
+          s=p.read_text()
+          old='${window.SupplyNetworkUI?.entry?.()??""}'
+          assert s.count(old)==1
+          new='${(window.SupplyNetworkUI?.entry?.()??"").replace(\'<section class="sn-entry"\',\'<section class="sn-entry ctfe-home-rice-supply"\').replace("</h2>",\'</h2><ul class="ctfe-home-rice-maker-logos" aria-label="聯華食品、統一超食代、高雄空廚" data-ctfe-no-translate><li><img src="/ctfe-assets/rice-maker-lianhwa.png" width="443" height="325" alt=""><span>聯華食品</span></li><li><img src="/ctfe-assets/rice-maker-upsc.svg" alt=""><span>統一超食代</span></li><li><img src="/ctfe-assets/rice-maker-kacs.png" width="408" height="159" alt=""><span>高雄空廚</span></li></ul>\')}'
+          p.write_text(s.replace(old,new))
+          p=d/'index.html'
+          s=p.read_text()
+          for a,b in [('ctfe-ui.js?v=ctfe-onigiri-home-1','ctfe-ui.js?v=ctfe-rice-maker-logos-1'),('supply-network.css?v=ctfe-onigiri-photos-1','supply-network.css?v=ctfe-rice-maker-logos-1')]:
+              assert s.count(a)==1,a
+              s=s.replace(a,b)
+          p.write_text(s)
+          PYLOGO
+          cat <<'CSS' >> site/supply-network.css
+          body #mainContent .ctfe-home-rice-supply>.ctfe-chapter-banner{margin-top:8px!important;padding-inline-end:14px}
+          body #mainContent .ctfe-home-rice-supply>.ctfe-chapter-banner::before,body #mainContent .ctfe-home-rice-supply>.ctfe-chapter-banner>.ctfe-chapter-rule{display:none!important}
+          .ctfe-home-rice-maker-logos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,1vw,10px);max-width:500px;margin:8px 0 12px;padding:0;list-style:none}
+          .ctfe-home-rice-maker-logos>li{display:grid;min-width:0;justify-items:center;align-content:center;gap:4px;min-height:64px;padding:4px 5px;border:1px solid var(--line,#c9d8e4);border-radius:6px;background:#fff;text-align:center}
+          .ctfe-home-rice-maker-logos img{display:block;width:auto;height:30px;max-width:100%;object-fit:contain}
+          .ctfe-home-rice-maker-logos span{font-size:clamp(.68rem,1.1vw,.84rem);line-height:1.35;overflow-wrap:anywhere}
+          CSS
+          node --check site/ctfe-ui.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
