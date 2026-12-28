@@ -1928,6 +1928,59 @@ jobs:
           geom.unlink()
           CTFEATLAS
           test ! -f atlas.svg.gz
+      - name: Make logistics map labels readable on phones
+        run: |
+          python3 - <<'CTFEATLASFOCUS'
+          from pathlib import Path
+          p=Path('site/food-logistics/index.html')
+          s=p.read_text()
+          def edit(a,b):
+              global s
+              assert s.count(a)==1,(a,s.count(a))
+              s=s.replace(a,b,1)
+          edit('<p id="atlasNote"></p>','<p id="atlasNote"></p><div class="atlas-state"><strong id="atlasFilter"></strong><button type="button" id="atlasClear"></button></div>')
+          edit('</svg><p class="atlas-credit">','</svg><div id="atlasRegionButtons" class="atlas-region-buttons"></div><p class="atlas-credit">')
+          edit('</a></p></details><div class="toolbar"><select id="company">','</a></p></details><section id="atlasResults" class="atlas-results" tabindex="-1" aria-labelledby="atlasResultsTitle"></section><div class="toolbar"><select id="company">')
+          edit("const rs=region?base.filter(r=>regionOf(r)===region):base;","""const rs=region?base.filter(r=>regionOf(r)===region):base;
+          const narrow=window.matchMedia('(max-width:640px)').matches;
+          atlas.querySelector('svg').setAttribute('viewBox',narrow?'230 78 278 576':'0 0 720 760');
+          $('atlasFilter').textContent=[current?D.companies[current].name:T('全4系統','全部4個體系'),region||T('全地域','所有地區'),T(rs.length+'項目',rs.length+' 筆')].join(' · ');
+          $('atlasClear').textContent=T('絞り込みを解除','清除篩選');
+          $('atlasClear').hidden=!(region||current||q);
+          $('atlasRegionButtons').innerHTML=areas.map(a=>'<button type="button" data-region-choice="'+E(a)+'" aria-pressed="'+(region===a)+'"><span>'+E(a)+'</span><strong>'+base.filter(r=>regionOf(r)===a).length+'</strong></button>').join('');
+          const filtered=!!(region||current||q);
+          const picks=filtered?rs.slice(0,8):Object.keys(D.companies).map(k=>rs.find(r=>r.c===k&&!r.supp)).filter(Boolean);
+          const heading=filtered?(region?region+' · ':'')+T('該当する拠点','符合條件的據點')+' '+rs.length:T('掲載拠点の例','收錄據點示例');
+          $('atlasResults').innerHTML='<h2 id="atlasResultsTitle">'+E(heading)+'</h2>'+(picks.length?'<ul>'+picks.map(r=>'<li><a href="#atlas-facility-'+E(r.id)+'" data-atlas-facility="'+E(r.id)+'"><strong>'+E(T(r.j,r.n))+'</strong><span>'+E(D.companies[r.c].name)+' · '+E(T(r.typeJ,r.typeZ))+(r.supp?' · '+T('補足','補充'):'')+'</span></a></li>').join('')+'</ul>':'<p>'+T('この条件の拠点はありません。','沒有符合條件的據點。')+'</p>')+(rs.length>picks.length?'<a href="#summary" id="atlasMore">'+T('一覧で全'+rs.length+'項目を見る','到清單看全部 '+rs.length+' 筆')+'</a>':'');""")
+          edit("""return '<article class="card">'+(r.photo?""","""return '<article class="card" id="atlas-facility-'+E(r.id)+'" tabindex="-1">'+(r.photo?""")
+          edit("$('summary').scrollIntoView({behavior:'smooth',block:'start'});}", """const panel=$('atlasResults');panel.focus({preventScroll:true});panel.scrollIntoView({behavior:'smooth',block:'start'});}
+          $('atlasClear').onclick=()=>{$('company').value='';$('atlasRegion').value='';$('q').value='';gallery=false;draw();};
+          $('atlasRegionButtons').onclick=e=>{const b=e.target.closest('[data-region-choice]');if(b)chooseAtlasRegion(b.dataset.regionChoice);};
+          $('atlasResults').onclick=e=>{const a=e.target.closest('[data-atlas-facility],#atlasMore');if(!a)return;e.preventDefault();if(gallery){gallery=false;draw();}const card=a.dataset.atlasFacility?$ ('atlas-facility-'+a.dataset.atlasFacility):$('summary');if(card){if(card.hasAttribute('tabindex'))card.focus({preventScroll:true});card.scrollIntoView({behavior:'smooth',block:'start'});}};
+          window.matchMedia('(max-width:640px)').addEventListener('change',draw);""".replace("$ ('","$('"))
+          s=s.replace('</head>',"""<style>
+          .ctfe-logistics-atlas .atlas-state{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;color:#17445d;padding:6px 0}
+          .ctfe-logistics-atlas .atlas-state button,.atlas-region-buttons button{min-height:44px;font:inherit;background:#fff;color:#173f58;border:1px solid #96b7c9;border-radius:7px;cursor:pointer;padding:6px 8px}
+          .atlas-region-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:7px;margin:10px 0}
+          .atlas-region-buttons button{display:flex;justify-content:space-between;align-items:center;gap:4px;text-align:start;font-size:max(16px,1rem)}
+          .atlas-region-buttons button[aria-pressed=true]{background:#225e80;color:#fff;border-color:#225e80}
+          .atlas-results{padding:12px 14px;background:#fff;border:1px solid #c6d7e2;border-radius:8px;margin:12px 0;color:#163c52}
+          .atlas-results h2{margin:0 0 8px;font-size:1.1rem}
+          .atlas-results ul{padding:0;margin:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+          .atlas-results li a{display:grid;gap:3px;padding:8px 0;border-top:1px solid #d9e5ed;text-decoration:none;color:#154b70;min-height:44px;line-height:1.35;overflow-wrap:anywhere}
+          .atlas-results li a strong{font-size:max(16px,1rem)}
+          .atlas-results li a span{color:#3a586b;font-size:.9rem}
+          #atlasMore{display:inline-block;margin:8px 0 0}
+          #atlasResults,article[id^=atlas-facility-]{scroll-margin-top:185px}
+          @media(max-width:640px){
+           .ctfe-logistics-atlas svg{height:auto;width:min(100%,270px);max-height:435px}
+           .ctfe-logistics-atlas svg .region-label,.ctfe-logistics-atlas svg .leader{display:none}
+           .atlas-results ul{grid-template-columns:1fr}
+           .atlas-region-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+          }
+          </style></head>""",1)
+          p.write_text(s)
+          CTFEATLASFOCUS
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
