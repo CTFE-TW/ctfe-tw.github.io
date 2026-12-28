@@ -701,6 +701,35 @@ jobs:
           node --check site/ctfe-convenience-1314.js
           node --check site/ctfe-release-check.js
           grep -Fq 'ctfe-release-id' site/index.html
+      - name: Install verified December CTFE refinements
+        run: |
+          set -euo pipefail
+          echo '50eb713e37401ebf5006f68131cb6551d84b0354e08aa8823f14750fc9dcd650  ctfe-dec28-reviewed-overlay.tar.gz' | sha256sum --check
+          tar -xzf ctfe-dec28-reviewed-overlay.tar.gz -C site
+          python3 - <<'CTFERELEASE'
+          from pathlib import Path
+          import os, json, re
+          base = Path('site')
+          build = os.environ['GITHUB_SHA']
+          assert re.fullmatch(r'[a-f0-9]{40}',build)
+          count = 0
+          for page in base.rglob('*.html'):
+              content = page.read_bytes()
+              marker = b'name="ctfe-release-id" content="__CTFE_PAGES_BUILD__"'
+              if marker in content:
+                  page.write_bytes(content.replace(marker,marker.replace(b'__CTFE_PAGES_BUILD__',build.encode())))
+                  count += 1
+          assert count == 19, count
+          (base/'ctfe-release.json').write_text(json.dumps({'version':build},separators=(',',':'))+'\n')
+          news=json.loads((base/'industry-news/news.json').read_bytes())
+          assert len(news['articles'])>=93
+          assert not any('chatgpt' in x['url'] for x in news['articles'])
+          assert (base/'food-logistics/media/hero.webp').is_file()
+          assert (base/'images/learning/kana-stationery.png').is_file()
+          CTFERELEASE
+          node --check site/ctfe-convenience-1314.js
+          node --check site/ctfe-review-news.js
+          node --check site/chains/app.js
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
