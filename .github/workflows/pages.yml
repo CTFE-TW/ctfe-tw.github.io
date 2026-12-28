@@ -182,6 +182,43 @@ jobs:
           assert bands_count>=7 and readings_count>=1,(bands_count,readings_count)
           PYWAVES
           node --check site/ctfe-readings.js
+      - name: Apply locale before first paint on all shared CTFE pages
+        run: |
+          python - <<'PYLOCALE'
+          from pathlib import Path
+          import re
+          root=Path('site')
+          p=root/'ctfe-language.js'
+          js=p.read_text()
+          pivot='const c=()=>r;'
+          assert js.count(pivot)==1
+          startup='const localeRoot=document.documentElement;if(document.getElementById("ctfe-locale-startup")){const path=location.pathname;const key=path.startsWith("/gourmet/")?"gourmet":path.startsWith("/cafes/")?"cafe":path.startsWith("/chains/")?"chains":path.startsWith("/night-dining/")?"night":null;const initLanguage=i||(key?a(s[key]):null)||r;localeRoot.lang=initLanguage==="ja"?"ja":"zh-Hant";if(initLanguage==="ja"||r==="ja")localeRoot.dataset.ctfeLocalePending="";}'
+          js=js.replace(pivot,startup+pivot)
+          old='document.addEventListener("DOMContentLoaded",()=>{b();A()},{once:true})'
+          assert js.count(old)==1
+          js=js.replace(old,'document.addEventListener("DOMContentLoaded",()=>{b();A();requestAnimationFrame(()=>{try{b()}finally{delete localeRoot.dataset.ctfeLocalePending}})},{once:true})')
+          p.write_text(js)
+          p=root/'app.js'
+          js=p.read_text()
+          js,n=re.subn(r'(window\.CTFELang\?\.content\([^;]+\);)',r'\1window.CTFELang?.chrome?.();',js,count=1)
+          assert n==1
+          p.write_text(js)
+          css='<style id="ctfe-locale-startup">html[data-ctfe-locale-pending] :is(.app-header,.ctfe-header,.ctfe-navigation-row,.ctfe-finale,.ctfe-float,main):not(#ctfe-access-gate):not(#ctfe-access-gate *){visibility:hidden}html[lang^=ja] .ctfe-initial-zh,html:not([lang^=ja]) .ctfe-initial-ja{display:none}</style>'
+          pat=re.compile(r'(<script\b[^>]*\bsrc="[^"<>]*?ctfe-language\.js)(?:\?[^"<>]*)?(")')
+          total=0
+          for page in root.rglob('*.html'):
+              html=page.read_text()
+              if not pat.search(html):continue
+              assert 'id="ctfe-locale-startup"' not in html
+              html,n=pat.subn(lambda m:css+m[1]+'?v=ctfe-20261228-locale-1'+m[2],html,count=1)
+              html=html.replace('>正在載入企業、米飯與生活資訊…</p>','><span class="ctfe-initial-zh">正在載入企業、米飯與生活資訊…</span><span class="ctfe-initial-ja">企業・米飯・暮らしの情報を読み込んでいます…</span></p>')
+              html=re.sub(r'(src="(?:\./)?app\.js)(?:\?[^"<>]*)?(")',r'\g<1>?v=ctfe-20261228-locale-1\2',html)
+              page.write_text(html)
+              total+=n
+          assert total>=7,total
+          PYLOCALE
+          node --check site/ctfe-language.js
+          node --check site/app.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
