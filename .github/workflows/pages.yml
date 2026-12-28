@@ -2905,6 +2905,141 @@ jobs:
           node --check site/food-machinery-ui.js
           node --check site/ctfe-company-briefs.js
           node --check site/ctfe-route-loader.js
+      - name: Fix localized relationships on company profiles
+        run: |
+          python3 - site <<'CTFE_RELATIONSHIP'
+          from pathlib import Path
+          from sys import argv
+          root=Path(argv[1] if len(argv)>1 else 'site')
+          def edit(name, pairs):
+           p=root/name;s=p.read_text()
+           for old,new in pairs:
+            assert s.count(old)==1,(name,s.count(old),old[:100])
+            s=s.replace(old,new,1)
+           p.write_text(s)
+          edit('supply-network-ui.js',[
+           ('function g(t){','function g(t,j=false){'),
+           ('<section class="sn-related" lang="zh-Hant"><h3>供應網與企業關係</h3><p>案例於2026年8月整理。各筆資料的日期與來源，列在下方。</p>${e.map(t=>c(t)).join("")}<a href="#supply-network">閱讀完整供應網 →</a></section>',
+            '<section class="sn-related" lang="${j?"ja":"zh-Hant"}"><h3>${l(j,"供應網與企業關係","供給網と企業の関係")}</h3><p>${l(j,"案例於2026年8月整理。各筆資料的日期與來源，列在下方。","2026年8月に事例を整理しました。各事例の日付と出典は以下のとおりです。")}</p>${e.map(t=>c(t,j)).join("")}<a href="#supply-network">${l(j,"閱讀完整供應網","供給網の全体を見る")} →</a></section>')])
+          edit('company-ui.js',[('SupplyNetworkUI?.related?.(e.id)','SupplyNetworkUI?.related?.(e.id,l.language==="ja-JP")')])
+          edit('index.html',[('supply-network-ui.js?v=ctfe-supply-rail-1228','supply-network-ui.js?v=ctfe-company-relationships-ja-1'),('company-ui.js?v=ctfe-five-second-1','company-ui.js?v=ctfe-company-relationships-ja-1')])
+          CTFE_RELATIONSHIP
+      - name: Remove seven profiles and distributor identifiers from public assets
+        run: |
+          node - site <<'CTFE_DIRECTORY_SCOPE'
+          const fs=require('fs'),path=require('path'),vm=require('vm');
+          const root=process.argv[2]||'site';
+          const ids=/^TW-COMP-000[1-7]$/;
+          const file=n=>path.join(root,n+'.js');
+          // Derive the identifiers from the input records without republishing them in this file.
+          const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+          const [, original]=read('company-db');
+          const toHide=original.MARKET_BASE_TW_COMPANY_DB.companies.filter(c=>ids.test(c.id));
+          if(toHide.length!==7)throw Error('company count');
+          const terminals=['有限公司','股份有限公司'];
+          const chars=new Map([[24800,24693],[22283,22269],[38555,38469],[23526,23455],[36948,36798],[36031,36152]]);
+          const variants=x=>[x,[...x].map(c=>String.fromCodePoint(chars.get(c.codePointAt(0))||c.codePointAt(0))).join('')];
+          const labels=toHide.flatMap((c,i)=>{
+           const short=c.legalName.slice(0,[2,4,4,4,4,4,2][i]);
+           return [...variants(short),...terminals.map(t=>c.legalName.replace(t,'')),new URL(c.officialWebsite).hostname.replace(/^www\./,''),c.legalNameEn?.replace(/ Co\. Ltd\.$/i,'')].filter(x=>x?.length>=2);
+          });
+          const sensitive=new RegExp(['TW-COMP-000[1-7]\\b',...labels.map(esc)].join('|'),'i');
+          const lastShort=esc(toHide[6].legalName.slice(0,2));
+          const vendorQualifier=new RegExp('（[^（）]*'+lastShort+'[^（）]*）','g');
+          const json=o=>JSON.stringify(o).replace(/</g,'\\u003c');
+          function read(n){const raw=fs.readFileSync(file(n),'utf8'),w={};vm.runInNewContext(raw,{window:w,document:{addEventListener(){}}});return [raw,w];}
+          function output(n,s){if(sensitive.test(s))throw Error(n+' still contains '+s.match(sensitive));fs.writeFileSync(file(n),s);}
+          const names={
+           p0449:{summary:['AIHO現行RMG「SHARIPRO」是瓦斯立體炊飯機，以微電腦逐鍋控制火力。適用於白米、免洗米、什錦飯及稀飯，並在未點火、熄火、停電或乾燒時切斷瓦斯。','AIHOのRMG「シャリプロ」は、釜ごとの火力をマイコンで制御するガス式立体炊飯器です。白米・無洗米・炊き込みご飯・おかゆに対応し、未着火・失火・停電・空焚き時にはガスを遮断します。']},
+           p0495:{summary:['KWM-888系列是連續式清洗機，以水流與微細氣泡清洗蔬菜、海產品及肉類，同時分離異物。小嶺機械目前的官網以SE／SS(M)／WS型為主。','KWM-888シリーズは、水流と微細気泡で野菜・海産物・食肉を洗い、異物を分離する連続洗浄機です。小嶺機械の現行公式サイトではSE／SS(M)／WS型を中心に案内しています。']},
+           p0534:{summary:['FCG-100降低真空槽內壓力，利用食品水分蒸發的潛熱，快速冷卻熟食、玉子燒、義大利麵、沙拉、米飯等加熱食品。','FCG-100は真空槽内を減圧し、水分が蒸発するときに熱を奪う性質を利用して、惣菜、玉子焼き、パスタ、サラダ、米飯などを急速に冷やします。']},
+           p0536:{summary:['TAIKI的多功能年輪蛋糕烤箱。','タイキのバウムクーヘン用多機能オーブンです。']},
+           p0570:{summary:['TR系列的塔殼烘烤機。山田製作所目前的產品頁未列出TR-2-G的個別規格。','TRシリーズのタルトカップ焼成機です。山田製作所の現行製品ページにはTR-2-Gの個別仕様は掲載されていません。']},
+           p0571:{summary:['TR系列的塔殼烘烤機。山田製作所目前的產品頁未列出TR-2-E的個別規格。','TRシリーズのタルトカップ焼成機です。山田製作所の現行製品ページにはTR-2-Eの個別仕様は掲載されていません。']},
+           p0574:{summary:['CR-2-IH是可麗餅與蛋皮用IH烘烤機。CR-2系列適合展示與小批量生產，IH規格讓鐵板以外的部位較不易升溫。','CR-2-IHはクレープや玉子シート用のIH焼成機です。実演や小ロットに適したCR-2シリーズで、IH仕様は鉄板以外の温度上昇を抑える設計です。']},
+           p0576:{summary:['利用水壓與氣泡流，連續清洗白米、糯米、豆類、芝麻及咖啡豆。','水圧と気泡流で、白米・もち米・豆類・ごま・コーヒー豆を連続洗浄します。']}
+          };
+          function cleanText(s){
+           if(!sensitive.test(s))return s;
+           return s.replace(vendorQualifier,'（旧掲載）').split(/(?<=[。！？])|[\n]+/u).filter(x=>!sensitive.test(x)).join('').trim();
+          }
+          {
+           const [,w]=read('company-db'),d={...w.MARKET_BASE_TW_COMPANY_DB};
+           const removed=d.companies.filter(c=>ids.test(c.id));if(removed.length!==7)throw Error('company count');
+           d.companies=d.companies.filter(c=>!ids.test(c.id));
+           for(const c of removed)if(c.image?.url?.startsWith('./images/company-photos/'))fs.rmSync(path.join(root,c.image.url),{force:true});
+           output('company-db','window.MARKET_BASE_TW_COMPANY_DB=Object.freeze('+json(d)+');\n');
+           const [,a]=read('food-company-scope');a.FOOD_COMPANY_SCOPE.excludedIds=a.FOOD_COMPANY_SCOPE.excludedIds.filter(id=>!ids.test(id));
+           output('food-company-scope','window.FOOD_COMPANY_SCOPE='+json(a.FOOD_COMPANY_SCOPE)+';\n');
+          }
+          for(const [n,key] of [['food-machinery-db','FOOD_MACHINERY_DB'],['food-machinery-index','CTFE_MACHINERY_INDEX']]){
+           const [raw,w]=read(n),d=w[key]; if(d.manufacturers.length!==167)throw Error(n);
+           for(const maker of d.manufacturers){
+            if(maker.hasTaiwanNetwork && !['m056','m073'].includes(maker.id) && sensitive.test(JSON.stringify(maker.network))) maker.hasTaiwanNetwork=false;
+           }
+           if(d.products)d.meta.taiwanNetworkManufacturerCount=d.manufacturers.filter(m=>m.hasTaiwanNetwork).length;
+           for(const maker of d.manufacturers)for(const lang of ['ja','zh']){
+            if(sensitive.test(maker.network?.[lang]||'')){
+             const val=maker.network[lang].split(/(?<=[。！？])/u).filter(s=>!sensitive.test(s)).join('').trim();
+             maker.network[lang]=val;
+            }
+           }
+           if(d.products){
+            if(d.products.length!==2498)throw Error('product count');
+            for(const p of d.products){
+             for(const [field,vals] of Object.entries(names[p.id]||{}))p[field]={zh:vals[0],ja:vals[1]};
+             for(const lang of ['ja','zh']){
+              if(sensitive.test(p.summary?.[lang]||''))p.summary[lang]=cleanText(p.summary[lang]);
+              if(sensitive.test(p.additional?.[lang]||''))p.additional[lang]=cleanText(p.additional[lang]);
+              for(const field of ['name','model'])if(sensitive.test(p[field]?.[lang]||''))p[field][lang]=p[field][lang].replace(vendorQualifier,'');
+              if(sensitive.test(p.capacity?.[lang]||''))p.capacity[lang]=p.capacity[lang].split('／').filter(s=>!sensitive.test(s)).join('／');
+             }
+             if(sensitive.test(p.url||''))p.url='';
+            }
+           }
+           const offset=raw.search(/;\s*window\.MachineryCompanyNames=/);
+           output(n,'window.'+key+'=Object.freeze('+json(d)+')'+(offset<0?';\n':raw.slice(offset)));
+          }
+          {
+           const [raw,w]=read('machinery-photos');
+           const offset=raw.indexOf(';window.machineryPhotoMarkup');if(offset<0)throw Error('photo delimiter');
+           for(const [key,v] of Object.entries(w.MachineryPhotos))if(sensitive.test(JSON.stringify(v)))delete w.MachineryPhotos[key];
+           output('machinery-photos','window.MachineryPhotos='+json(w.MachineryPhotos)+raw.slice(offset));
+          }
+          for(const [f,urls] of Object.entries({'index.html':['company-db.js?v=ctfe-20261227-26','food-company-scope.js','food-machinery-index.js?v=1','machinery-photos.js','ctfe-route-loader.js?v=ctfe-machine-maker-brief-1'],'ctfe-route-loader.js':['food-machinery-db.js?v=editorial-05']})){
+           const p=path.join(root,f);let s=fs.readFileSync(p,'utf8');
+           for(const u of urls){if(s.split(u).length!==2)throw Error(f+' '+u);s=s.replace(u,u.split('?')[0]+'?v=ctfe-directory-scope-1')}
+           fs.writeFileSync(p,s);
+          }
+          CTFE_DIRECTORY_SCOPE
+      - name: Place company briefs under names on the homepage
+        run: |
+          python3 - site <<'CTFE_HOME_BRIEFS'
+          from pathlib import Path
+          from sys import argv
+          root=Path(argv[1] if len(argv)>1 else 'site')
+          def edit(n,b,a):
+           p=root/n;s=p.read_text()
+           assert s.count(b)==1,(n,b,s.count(b))
+           p.write_text(s.replace(b,a,1))
+          def reused(n, old, new, tag):
+           s=(root/n).read_text()
+           marker='${window.CTFECompanyBriefs?.['+old+'.id]?'
+           begin=s.index(marker);end=s.index('</section>\':""}',begin)+len('</section>\':""}')
+           snippet=s[begin:end].replace(old+'.id',new+'.id')
+           edit(n,tag,tag+snippet)
+          reused('company-ui.js','e','a','class="company-feature-copy"><h3>${w(E(a))}</h3>')
+          reused('bakery-ui.js','e','e','class="bakery-feature-copy"><h3>${p(k(e))}</h3>')
+          edit('app.js','<strong>${dt(t.name)}</strong>\\n      <small>日本 · ${dt(e)}</small>',
+               '<strong>${dt(t.name)}</strong>${window.CTFECompanyBriefs?.[t.id]?(()=>{const ja=window.CTFELang?.site?.()==="ja",label=ja?"5秒で理解できる！":"5 秒看懂！";return `<section class="ctfe-company-five" lang="${ja?"ja":"zh-Hant"}" aria-label="${label}"><strong>${label}</strong><div>${dt(window.CTFECompanyBriefs[t.id][ja?0:1])}</div></section>`})():""}\\n      <small>日本 · ${dt(e)}</small>')
+          for before,after in [('company-ui.js?v=ctfe-company-relationships-ja-1','company-ui.js?v=ctfe-home-company-brief-1'),('bakery-ui.js?v=ctfe-five-second-1','bakery-ui.js?v=ctfe-home-company-brief-1'),('app.js?v=ctfe-rice-water-showcase-1228','app.js?v=ctfe-home-company-brief-1')]:
+           edit('index.html',before,after)
+          CTFE_HOME_BRIEFS
+          node --check site/company-ui.js
+          node --check site/bakery-ui.js
+          node --check site/supply-network-ui.js
+          node --check site/app.js
+          node --check site/food-machinery-db.js
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
