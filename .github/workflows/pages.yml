@@ -2,7 +2,7 @@ name: Publish CTFE Web
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/pages.yml', 'ctfe-icon-update.tar.gz', 'ctfe-dining-heroes.tar.gz', 'ctfe-brand-language.tar.gz', 'ctfe-waves-classics.tar.gz', 'ctfe-classics-v61-overlay.tar.gz', 'ctfe-onigiri-feature.tar.gz']
+    paths: ['.github/workflows/pages.yml', 'ctfe-icon-update.tar.gz', 'ctfe-dining-heroes.tar.gz', 'ctfe-brand-language.tar.gz', 'ctfe-waves-classics.tar.gz', 'ctfe-classics-v61-overlay.tar.gz', 'ctfe-onigiri-feature.tar.gz', 'ctfe-onigiri-photos.tar.gz']
   workflow_dispatch:
 permissions:
   contents: read
@@ -279,6 +279,14 @@ jobs:
           node --check site/ctfe-ui.js
           grep -Fq 'ctfe-ui.js?v=ctfe-conbini-1' site/index.html
           sed -i 's/ctfe-ui.js?v=ctfe-conbini-1/ctfe-ui.js?v=ctfe-onigiri-home-1/' site/index.html
+      - name: Publish authenticated-source photos for the supply feature
+        run: |
+          echo 'e722d1cc930919d71f6a0cd72e4f6836b0ffb6baad32460afc98a60f1ceba103  ctfe-onigiri-photos.tar.gz' | sha256sum --check
+          tar -xzf ctfe-onigiri-photos.tar.gz -C site supply-network-ui.js supply-network.css ctfe-assets/seven-onigiri-shelf.jpg ctfe-assets/upsc-kaohsiung.jpg ctfe-assets/family-bento.jpg
+          node --check site/supply-network-ui.js
+          grep -Fq 'supply-network-ui.js?v=ctfe-onigiri-feature-1' site/index.html
+          grep -Fq 'supply-network.css?v=ctfe-onigiri-width-2' site/index.html
+          sed -i 's/supply-network-ui.js?v=ctfe-onigiri-feature-1/supply-network-ui.js?v=ctfe-onigiri-photos-1/;s/supply-network.css?v=ctfe-onigiri-width-2/supply-network.css?v=ctfe-onigiri-photos-1/' site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
