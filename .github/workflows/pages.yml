@@ -4174,6 +4174,18 @@ jobs:
           assert s.count('</body>')==1
           p.write_text(s.replace('</body>',svg+'</body>',1))
           CTFE_EMBLEM_SILVER
+      - name: Lower the directory heading slightly by increasing only the bottom emblem margin
+        run: |
+          python3 - site <<'CTFE_EMBLEM_LOWER'
+          from pathlib import Path
+          from sys import argv
+          p=Path(argv[1] if len(argv)>1 else 'site')/'index.html'
+          s=p.read_text()
+          a='margin:calc(var(--ctfe-emblem-width) * .4878) auto calc(var(--ctfe-emblem-width) * .39);'
+          b='margin:calc(var(--ctfe-emblem-width) * .4878) auto calc(var(--ctfe-emblem-width) * .465);'
+          assert s.count(a)==1
+          p.write_text(s.replace(a,b,1))
+          CTFE_EMBLEM_LOWER
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
