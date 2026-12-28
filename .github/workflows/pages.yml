@@ -3345,6 +3345,18 @@ jobs:
           (root/'ctfe-home-story-fold.js').write_text(Path('story-fold.js').read_text())
           CTFE_STORY_FOLD
           node --check site/ctfe-home-story-fold.js
+      - name: Make the collapsed story override the legacy full-height style
+        run: |
+          python3 - site <<'CTFE_STORY_CSS_PRIORITY'
+          from pathlib import Path
+          from sys import argv
+          p=Path(argv[1] if len(argv)>1 else 'corrected')/'index.html'
+          s=p.read_text()
+          a='.ctfe-story-collapsed{max-height:var(--ctfe-story-preview-height);overflow:hidden}'
+          b='.ctfe-story-collapsed{max-height:var(--ctfe-story-preview-height)!important;overflow:hidden!important}'
+          assert s.count(a)==1
+          p.write_text(s.replace(a,b,1))
+          CTFE_STORY_CSS_PRIORITY
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
