@@ -4206,6 +4206,19 @@ jobs:
           p.write_text(once(s,'name-directory.js?v=ctfe-20261227-45','name-directory.js?v=ctfe-home-hospital-ten-1'))
           CTFE_HOSPITAL_DIRECTORY_TEN
           node --check site/name-directory.js
+      - name: Keep the initial home bakery, food and hospital lists at ten
+        run: |
+          python3 - site <<'CTFE_HOME_DIRECTORY_TEN'
+          from pathlib import Path
+          from sys import argv
+          root=Path(argv[1])
+          for filename,old,new in (
+           ('name-directory.js','a==="hospital"?10:20','a==="machinery"?20:10'),
+           ('index.html','name-directory.js?v=ctfe-home-hospital-ten-1','name-directory.js?v=ctfe-home-directories-ten-1'),
+          ):
+           p=root/filename;s=p.read_text();assert s.count(old)==1;p.write_text(s.replace(old,new,1))
+          CTFE_HOME_DIRECTORY_TEN
+          node --check site/name-directory.js
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
