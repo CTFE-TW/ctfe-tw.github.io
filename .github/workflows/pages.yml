@@ -442,6 +442,19 @@ jobs:
            s=s.replace(a,b,1)
           p.write_text(s)
           PYRICECVS
+          python3 - <<'PYJPDIRECT'
+          from pathlib import Path
+          ui = Path('site/ctfe-ui.js')
+          old = 'https://ctfe-course-review.takinaito.chatgpt.site/'
+          direct = 'https://ctfe-tw.github.io/japanese-e-learning/'
+          text = ui.read_text(encoding='utf-8')
+          assert text.count(old) == 1 and 'class="ctfe-learn-banner" href="' + old + '"' in text
+          ui.write_text(text.replace(old, direct, 1), encoding='utf-8')
+          home = Path('site/index.html')
+          html = home.read_text(encoding='utf-8')
+          assert html.count('ctfe-ui.js?v=ctfe-rice-cvs') == 1
+          home.write_text(html.replace('ctfe-ui.js?v=ctfe-rice-cvs', 'ctfe-ui.js?v=ctfe-jp-direct'), encoding='utf-8')
+          PYJPDIRECT
           node --check site/ctfe-ui.js
           node --check site/ctfe-convenience-1314.js
       - uses: actions/upload-pages-artifact@v3
