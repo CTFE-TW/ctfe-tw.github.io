@@ -56,12 +56,19 @@ for id,date,cat,c,j,z,js,zs,source,url,kind,tp,sector in items:
  assert url.startswith('https://') and z and j and js and zs
  new.append({'id':id,'date':date,'category':cat,'company':c,'title':{'ja':j,'zh':z},'summary':{'ja':js,'zh':zs},'source':source,'url':url,'kind':kind,'topics':tp,'section':sector})
  oldids.add(id);urls.add(canon(url))
-if not new: sys.exit(0)
-base['articles']=sorted(a0+new,key=lambda z:z['date'],reverse=True)
-base['revision']=max(int(base['revision'])+1,6)
+# Equipment-only stories share the existing factory/equipment category.
+equipment={'20261224-komai-frullo25','20261210-fatek-bread-line',
+           '20261028-chinan-longtan-factory','20260103-chihway-pingtung-groundbreaking',
+           '20260916-mastermi-rice'}
+merged=sorted(a0+new,key=lambda z:z['date'],reverse=True)
+assert equipment.issubset(oldids)
+assert len(merged)==len(oldids)==len(a0)+len(new)
+assert {x['id']:x for x in merged if x['id'] in {o['id'] for o in a0}}=={o['id']:o for o in a0}
+categories_changed=any(x['id'] in equipment and x['category']!='factory' for x in merged)
+if not new and not categories_changed: sys.exit(0)
+base['articles']=[dict(x,category='factory') if x['id'] in equipment else x for x in merged]
+base['revision']=max(int(base['revision'])+1,7)
 base['updatedAt']=base['lastCheckedAt']='2026-12-29T09:15:00+08:00'
-assert len(base['articles'])==len(oldids)==len(a0)+len(new)
-assert {x['id']:x for x in base['articles'] if x['id'] in {o['id'] for o in a0}}=={o['id']:o for o in a0}
 plain=dump(base); safe=plain.replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
 nextjs=patch(rawjs,patjs,lambda m:m[1]+safe+m[3])
 nextidx=patch(rawidx,patar,lambda m:m[1]+safe+m[3])
