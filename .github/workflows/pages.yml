@@ -4348,6 +4348,68 @@ jobs:
           CTFE_HOSPITAL_PHOTOS
           node --check site/hospital-db.js
           node --check site/hospital-ui.js
+      - name: Append verified bilingual industry news
+        run: |
+          python - <<'CTFE_VERIFIED_INDUSTRY_NEWS'
+          from pathlib import Path
+          import json, re, hashlib, os, sys
+          from datetime import datetime, timezone
+          from urllib.parse import urlsplit, parse_qsl, unquote
+          root=Path(os.environ.get('CTFE_SITE_DIR','site'))
+          feed=root/'industry-news/news.json'
+          home=root/'index.html'
+          archive=root/'industry-news/index.html'
+          widget=root/'ctfe-review-news.js'
+          items=[
+          ("20261224-komai-frullo25","2026-12-24","product","科麥・SELMI","科麥、台北ベーカリー展で多機能調理機の実演を予定","科麥預告在台北烘焙展實演多功能甜點調理機","科麥は2027年3月の展示会で、加熱・冷却・攪拌・真空調理を組み合わせたSELMI FRULLO 25の実演を予定しています。メーカー仕様では1回最大20リットルです。","科麥預告於2027年3月台北烘焙展實演SELMI FRULLO 25。這款設備整合加熱、冷卻、攪拌與真空烹調等功能，原廠標示單批最大容量為20公升。","台北國際烘焙暨設備展","https://www.tibs.org.tw/visitorExNewsDetail.asp?id=22559","release",["bakery"],"food"),
+          ("20261223-changhua-xizhou-tender","2026-12-23","logistics","彰化縣政府","彰化・溪州の農産物冷蔵物流センター、工事入札へ","彰化溪州農產冷鏈物流中心進入工程招標","彰化県は約3億7,300万台湾元を投じる計画を発表しました。事業は入札段階で、着工ではありません。県は2028年末の完成、2029年の稼働を目標にしています。","彰化縣府公布總投資約新台幣3.73億元的規劃。工程正在招標，尚非動工。縣府以2028年底完工、2029年營運為目標。","彰化縣政府","https://www.chcg.gov.tw/ch2/newsdetail.aspx?bull_id=443623","official",[],"logistics"),
+          ("20261223-yunlin-family-rice","2026-12-23","product","全家・東遠糧業","全家、雲林の低炭素米を弁当に採用","全家採用雲林低碳米製作餐盒","雲林県は、東遠糧業などと連携して生産した低炭素米を、全家が弁当の原料に採用したと発表しました。東遠は同県で低温精米ラインを運用しています。","雲林縣府宣布，與東遠糧業等單位合作推動的低碳米，已用於全家便利商店餐盒。東遠在雲林設有低溫精米產線。","雲林縣政府","https://www.yunlin.gov.tw/News_Content.aspx?n=1244&s=617909&sms=9662","official",["rice"],"food"),
+          ("20261222-mastermi-emergency-rice","2026-12-22","product","米大師","米大師、加熱せず食べられる常温米飯を紹介","米大師展示免加熱即食常溫飯","米大師は12月の防災用品交流会で、袋を開けてそのまま食べられる常温米飯を紹介しました。市販開始の発表ではありません。","米大師在12月的防災用品產業交流會上展示一款常溫米飯，開袋即可食用，不必加熱。此次是展示，並非宣布上市。","米大師","https://www.mastermi.tw/blog/posts/news-emergency-instant-rice","release",["rice"],"food"),
+          ("20261218-hunya-bade-production","2026-12-18","factory","宏亞食品・可頌食品","宏亞食品、八德の新パンラインが量産段階へ","宏亞八德新麵包產線進入量產","宏亞食品は、八德工場の新しいパンラインが2026年に量産段階に入ったと説明しました。2025年に公表した計画の続報で、量産の開始日は公表していません。","宏亞食品在法說會說明，八德廠新麵包產線已於2026年進入量產階段，是2025年擴產規劃的後續。資料未列出量產起始日。","宏亞食品・法人説明会","https://www.hunya.com.tw/UploadFiles/editor/a6bc6d24-20a6-4aa1-8cff-a01a72df63cf.pdf#page=13","release",["bakery"],"food"),
+          ("20261210-fatek-bread-line","2026-12-10","product","永宏電機","永宏電機、パン成形ラインの厚さ調整を自動化した事例を公開","永宏電機公開麵包成型線的厚度自動調整案例","永宏電機は、16軸のサーボを使って、生地の厚さを品目切り替え時に一括調整する事例を公開しました。製造工場の名称や所在地は公表していません。","永宏電機公開麵包成型線應用案例，以16軸伺服控制各段厚度，換產品時可依配方一次調整。案例未揭露使用工廠名稱或地點。","永宏電機","https://resource.fatek.com/index.php/success-stories/bread-forming-line-zh/","release",["bakery"],"food"),
+          ("20261027-yujing-trial","2026-10-27","logistics","臺南市政府","台南・玉井の農産物冷蔵物流センターが試運転","台南玉井農產冷鏈物流中心啟動試運轉","台南市が、玉井の選別・保管・低温検疫をまとめるセンターの試運転を発表しました。本稼働とは別で、年8,500トンは計画上の処理量です。","台南市府宣布玉井農產加工及冷鏈物流中心進入試運轉。中心整合分級、保鮮與低溫檢疫，年處理量8,500公噸為規劃值，並非已達成的實績。","臺南市政府","https://www.tainan.gov.tw/News_Content.aspx?n=13370&s=8843569","official",[],"logistics"),
+          ("20260729-kuaikuai-pingtung","2026-07-29","factory","乖乖・三地集團","乖乖、屏東・長治に菓子製造の新工場を計画","乖乖規劃在屏東長治增設零食工廠","親会社の三地集団は、屏東・長治で用地を確保し、製造ラインと見学機能を備えた工場を計画していると発表しました。工場の着工・稼働はこの発表では確認できません。","三地集團宣布，乖乖已在屏東長治取得用地，規劃增設結合零食產線與參觀空間的廠區。消息公布時尚未確認開工或投產。","三地集團","https://santigroup.com.tw/news-post/0yLm0kpzj8mrmTs5","release",["snack"],"food"),
+          ("20260514-px-filled-bread","2026-05-14","product","全聯・大中華食品生技","全聯、具入り食パンの量産工程を公開","全聯公開包餡吐司的量產流程","全聯は大中華食品生技と手がける具入り食パンの工程を紹介しました。7台の対流式オーブンで焼き、二段階で冷やしてから切り分け、包装します。","全聯公開與大中華食品生技合作的包餡吐司製程：以7台對流烤箱烘烤，經兩段冷卻後再切片包裝。","全聯","https://www.pxmart.com.tw/about-us/news/%E5%85%A8%E8%81%AF%E6%96%B0%E8%81%9E/475","release",["bakery"],"food"),
+          ("20260421-tainan-mango-puree","2026-04-21","export","臺南市政府","台南産の冷凍マンゴーピューレ9トンを日本へ出荷","台南9公噸冷凍愛文芒果泥出貨日本","台南市は、地元産の愛文マンゴーを加工した冷凍ピューレ9トンが日本へ出荷されたと発表しました。価格や今後の発注量は公表していません。","台南市府宣布，以在地愛文芒果加工製成的9公噸冷凍果泥已出貨日本；未公布價格或後續訂單數量。","臺南市政府","https://www.tainan.gov.tw/News_Content.aspx?n=13370&s=8809542","official",[],"food"),
+          ("20260303-shinling-chiayi-factory","2026-03-03","factory","興霖食品","五木の興霖食品、嘉義の馬稠後産業園区で工場着工","五木品牌興霖食品嘉義馬稠後新廠動土","施工会社は、興霖食品の嘉義新工場が3月3日に着工したと発表しました。新工場の稼働日や導入する機械は公表していません。","承包商公布，興霖食品位於嘉義馬稠後產業園區的新廠於3月3日動土，尚未公布投產時間及設備細節。","桂田集團・三民營造","https://www.greaten.com.tw/newsdetail_tw.php?id=3362","release",[],"food"),
+          ("20260123-mocca-keelung-plant","2026-01-23","factory","瑞昶貿易・摩卡咖啡","摩卡咖啡、基隆・大武崙で自動化工場を着工","摩卡咖啡基隆大武崙自動化新廠動土","基隆市によると、瑞昶貿易は約3億5,000万台湾元を投じ、コーヒー豆の焙煎とドリップバッグの生産を担う新工場に着工しました。2028年完成予定です。","基隆市府表示，瑞昶貿易投資約新台幣3.5億元，在大武崙動土興建自動化工廠，擴充咖啡豆烘焙及濾掛咖啡生產，預計2028年完工。","基隆市政府","https://www.klcg.gov.tw/tw/klcg1/3168-312300.html","official",[],"food"),
+          ]
+          def canon(s):
+           u=urlsplit(s)
+           return (u.netloc.lower().removeprefix('www.'),unquote(u.path).rstrip('/'),tuple(sorted((k,v) for k,v in parse_qsl(u.query) if k.lower() not in ('sms','kind','menu_id','n','lang'))))
+          def dump(s):return json.dumps(s,ensure_ascii=False,separators=(',',':'))
+          def patch(s,pattern,replace):
+           y,n=re.subn(pattern,replace,s,count=1,flags=re.S)
+           if n!=1:raise RuntimeError('expected release marker missing')
+           return y
+          base=json.loads(feed.read_text())
+          a0=base['articles']
+          rawjs=widget.read_text();rawidx=archive.read_text();rawhome=home.read_text()
+          patjs=r'(let data=)(.*?)(;const origin=)'
+          patar=r'(<script id="initial"[^>]*>)(.*?)(</script>)'
+          for raw, ptn in [(rawjs,patjs),(rawidx,patar)]:
+           m=re.search(ptn,raw,re.S);assert m and json.loads(m[2])==base
+          oldids={v['id'] for v in a0}; urls={canon(v['url']) for v in a0}
+          new=[]
+          for id,date,cat,c,j,z,js,zs,source,url,kind,tp,sector in items:
+           if id in oldids or canon(url) in urls: continue
+           assert url.startswith('https://') and z and j and js and zs
+           new.append({'id':id,'date':date,'category':cat,'company':c,'title':{'ja':j,'zh':z},'summary':{'ja':js,'zh':zs},'source':source,'url':url,'kind':kind,'topics':tp,'section':sector})
+           oldids.add(id);urls.add(canon(url))
+          if not new: sys.exit(0)
+          base['articles']=sorted(a0+new,key=lambda z:z['date'],reverse=True)
+          base['revision']=int(base['revision'])+1
+          base['updatedAt']=base['lastCheckedAt']='2026-12-29T08:50:00+08:00'
+          assert len(base['articles'])==len(oldids)==len(a0)+len(new)
+          assert {x['id']:x for x in base['articles'] if x['id'] in {o['id'] for o in a0}}=={o['id']:o for o in a0}
+          plain=dump(base); safe=plain.replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
+          nextjs=patch(rawjs,patjs,lambda m:m[1]+safe+m[3])
+          nextidx=patch(rawidx,patar,lambda m:m[1]+safe+m[3])
+          nextHome=patch(rawhome,r'(ctfe-review-news\.js\?v=)[A-Za-z0-9.-]+',lambda m:m[1]+hashlib.sha256(nextjs.encode()).hexdigest()[:12])
+          assert json.loads(re.search(patjs,nextjs,re.S)[2])==json.loads(re.search(patar,nextidx,re.S)[2])==base
+          for p,v in ((feed,plain+'\n'),(widget,nextjs),(archive,nextidx),(home,nextHome)):p.write_text(v)
+          print(f'Validated CTFE industry news: {len(a0)} -> {len(base["articles"])}')
+          CTFE_VERIFIED_INDUSTRY_NEWS
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
