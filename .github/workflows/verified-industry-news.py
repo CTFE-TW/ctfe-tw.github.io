@@ -7,6 +7,7 @@ feed=root/'industry-news/news.json'
 home=root/'index.html'
 archive=root/'industry-news/index.html'
 widget=root/'ctfe-review-news.js'
+taxonomy=root/'industry-news/topic-labels.js'
 items=[
 ("20261224-komai-frullo25","2026-12-24","product","科麥・SELMI","科麥、台北ベーカリー展で多機能調理機の実演を予定","科麥預告在台北烘焙展實演多功能甜點調理機","科麥は2027年3月の展示会で、加熱・冷却・攪拌・真空調理を組み合わせたSELMI FRULLO 25の実演を予定しています。メーカー仕様では1回最大20リットルです。","科麥預告於2027年3月台北烘焙展實演SELMI FRULLO 25。這款設備整合加熱、冷卻、攪拌與真空烹調等功能，原廠標示單批最大容量為20公升。","台北國際烘焙暨設備展","https://www.tibs.org.tw/visitorExNewsDetail.asp?id=22559","release",["bakery"],"food"),
 ("20261223-changhua-xizhou-tender","2026-12-23","logistics","彰化縣政府","彰化・溪州の農産物冷蔵物流センター、工事入札へ","彰化溪州農產冷鏈物流中心進入工程招標","彰化県は約3億7,300万台湾元を投じる計画を発表しました。事業は入札段階で、着工ではありません。県は2028年末の完成、2029年の稼働を目標にしています。","彰化縣府公布總投資約新台幣3.73億元的規劃。工程正在招標，尚非動工。縣府以2028年底完工、2029年營運為目標。","彰化縣政府","https://www.chcg.gov.tw/ch2/newsdetail.aspx?bull_id=443623","official",[],"logistics"),
@@ -65,14 +66,33 @@ assert equipment.issubset(oldids)
 assert len(merged)==len(oldids)==len(a0)+len(new)
 assert {x['id']:x for x in merged if x['id'] in {o['id'] for o in a0}}=={o['id']:o for o in a0}
 categories_changed=any(x['id'] in equipment and x['category']!='factory' for x in merged)
-if not new and not categories_changed: sys.exit(0)
+# Keep the existing category and expose it both on the home card and in the archive.
+def replace_ui(text, previous, current):
+ if text.count(previous)==1:
+  return text.replace(previous,current,1)
+ if text.count(current)==1:
+  return text
+ raise RuntimeError('expected news UI marker missing: '+previous[:70])
+oldlabels=taxonomy.read_text()
+nextlabels=replace_ui(oldlabels,"factory:['工場・設備','工廠・設備']","factory:['新工場・設備','新廠・設備']")
+rawidx2=replace_ui(rawidx,"if(!taxonomy.order.includes(topic)||topic==='food')topic='';","if(topic==='factory'){cat='factory';topic='';}else if(!taxonomy.order.includes(topic)||topic==='food')topic='';")
+rawidx2=replace_ui(rawidx2,"['',...Object.keys(names)]","['','factory',...Object.keys(names).filter(k=>k!=='factory')]")
+rawidx2=replace_ui(rawidx2,"b.onclick=()=>{cat=k;limit=15;render()};","b.onclick=()=>{cat=k;limit=15;const u=new URL(location.href);if(k==='factory'&&!topic)u.searchParams.set('tab','factory');else if(u.searchParams.get('tab')==='factory')u.searchParams.delete('tab');history.replaceState(null,'',u);render()};")
+rawidx2=replace_ui(rawidx2,"$('listTitle').textContent=topic?","$('listTitle').textContent=cat==='factory'?label(cat):topic?")
+rawidx2=replace_ui(rawidx2,"/industry-news/topic-labels.js?v=2","/industry-news/topic-labels.js?v=3")
+rawhome2=replace_ui(rawhome,"/industry-news/topic-labels.js?v=2","/industry-news/topic-labels.js?v=3")
+rawjs2=replace_ui(rawjs,"taxonomy.includes(a,state.topic)","(state.topic==='factory'?taxonomy.includes(a,'food')&&a.category==='factory':taxonomy.includes(a,state.topic))")
+rawjs2=replace_ui(rawjs2,"taxonomy.order.map(k=>","['food','factory',...taxonomy.order.filter(k=>k!=='food')].map(k=>")
+rawjs2=replace_ui(rawjs2,"taxonomy.label(taxonomy.groups,k,l)","taxonomy.label(k==='factory'?taxonomy.categories:taxonomy.groups,k,l)")
+ui_changed=(nextlabels!=oldlabels or rawidx2!=rawidx or rawjs2!=rawjs or rawhome2!=rawhome)
+if not new and not categories_changed and not ui_changed: sys.exit(0)
 base['articles']=[dict(x,category='factory') if x['id'] in equipment else x for x in merged]
-base['revision']=max(int(base['revision'])+1,7)
+base['revision']=max(int(base['revision'])+1,8)
 base['updatedAt']=base['lastCheckedAt']='2026-12-29T09:15:00+08:00'
 plain=dump(base); safe=plain.replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
-nextjs=patch(rawjs,patjs,lambda m:m[1]+safe+m[3])
-nextidx=patch(rawidx,patar,lambda m:m[1]+safe+m[3])
-nextHome=patch(rawhome,r'(ctfe-review-news\.js\?v=)[A-Za-z0-9.-]+',lambda m:m[1]+hashlib.sha256(nextjs.encode()).hexdigest()[:12])
+nextjs=patch(rawjs2,patjs,lambda m:m[1]+safe+m[3])
+nextidx=patch(rawidx2,patar,lambda m:m[1]+safe+m[3])
+nextHome=patch(rawhome2,r'(ctfe-review-news\.js\?v=)[A-Za-z0-9.-]+',lambda m:m[1]+hashlib.sha256(nextjs.encode()).hexdigest()[:12])
 assert json.loads(re.search(patjs,nextjs,re.S)[2])==json.loads(re.search(patar,nextidx,re.S)[2])==base
-for p,v in ((feed,plain+'\n'),(widget,nextjs),(archive,nextidx),(home,nextHome)):p.write_text(v)
+for p,v in ((feed,plain+'\n'),(widget,nextjs),(archive,nextidx),(home,nextHome),(taxonomy,nextlabels)):p.write_text(v)
 print(f'Validated CTFE industry news: {len(a0)} -> {len(base["articles"])}')
