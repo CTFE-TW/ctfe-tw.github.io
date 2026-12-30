@@ -93,14 +93,15 @@ for i,lang in enumerate(('ja','zh')):
  title,sub,body=re.split(r'\n', (m/f'{lang}.txt').read_text().strip(),maxsplit=2)
  paragraphs=re.split(r'\n\n+',body.strip());assert len(paragraphs)==11
  assert all(x not in body for x in ('調査メモ','はい。','UPSC_Taipei_Story','\ufffc','⸻'))
- summary=[
-  '炊飯機で一度にたくさん炊くだけでは、ご飯の食感はそろいません。統一超食代の台北工場では、米が替わると試し炊きをし、炊けたご飯の硬さや粘りを確かめます。白飯の製造履歴と客家小炒燴飯の記録をたどると、炊飯後の冷却から盛り付け・検査まで、一食ができる過程が見えてきます。',
-  '炊飯機能一次煮出大量的飯，卻不能光靠機器讓每鍋飯的口感都一樣。統一超食代台北廠在換米時會先試煮，再確認米飯的軟硬和黏性。沿著白飯和「極饗-客家小炒燴飯」的產銷履歷，可以看到白飯煮熟後，怎麼經過冷卻、盛裝和檢查，變成一盒餐。'][i]
+ summary=["統一超食代の台北工場では、新米と貯蔵米を切り替える前に試し炊きをし、ご飯の硬さや粘りを確かめます。炊き上げた白飯は真空冷却し、具材と組み合わせて商品に仕上げます。","統一超食代台北廠在新米與庫存米交替前會先試煮，確認米飯的硬度與黏性。煮熟的白飯經真空冷卻，再與配料組合，製成鮮食商品。"][i]
+ revised=[["一時間に六十釜。2004年、新北市土城区にある統一武藏野（現在の統一超食代）の台北工場が稼働を開始し、炊飯機を二台導入しました。一台で一時間に弁当約1,800食分のご飯を炊く能力がありました。","2025年9月27日に台北工場で包装された白飯には、台南11號が使われました。まず米を洗い、製品の配合に従って材料を加えて混ぜ、炊飯機で炊き上げます。","統一超食代の炊飯担当者は、新米と貯蔵米を切り替える前に試し炊きをします。気温や水温、炊飯機の火力に気を配りながら、炊き上がったご飯の硬さや粘りを確かめます。","新しい米飯の配合を試すときには、炊飯担当者と研究開発部門が一緒に試作します。","研究開発部門は、商品開発と生産現場への技術移管の二つの役割に分かれています。少量の試作から量産に移る際には、試験を重ねて生産条件を設定し、関係部門と調整します。電子レンジで温め直したときの仕上がりも、商品開発の段階から考慮します。","炊飯担当者は毎日試食を重ね、ご飯の状態を見分ける感覚を養います。","中華鮮食發展協會（TDF）は、炊飯後の米粒の形の保たれ方や硬さ、粘り、弾力に基準を設けています。2025年には定期的な検査と隔週の品評を通じて、米粒の形や食感を確かめていました。","9月27日に包装された白飯は、炊飯後に真空冷却します。冷却時の目標温度は26±1℃です。","同じ台北工場で2025年10月13日に製造された「極饗・客家小炒燴飯」では、盛り付け前の米飯を16～20℃の炊飯室に、具材となる半製品を0～7℃の冷蔵庫に保管します。"],["一小時煮六十鍋飯。2004 年，統一武藏野（現為統一超食代）位於今日新北市土城區的台北廠開始投產，當時引進兩台炊飯機。每台一小時可煮出約 1,800 個便當所需的飯量。","台北廠在 2025 年 9 月 27 日包裝的這批白飯，使用的是台南 11 號米。製程從洗米開始，依產品配方加入其他原料拌勻，再送入炊飯機煮熟。","統一超食代的炊飯人員在新米與庫存米交替前會先試煮，留意氣溫、水溫及炊飯機的火力，再確認煮好的米飯硬度與黏性。","開發新的米飯配方時，炊飯人員也會和研發團隊一起試煮。","研發部門分為產品研發與技術移轉兩部分。從少量試做到量產，必須反覆試驗、設定生產條件，並與相關部門協調。產品經微波加熱後的品質，也是開發階段就要考慮的重點。","炊飯人員每天試吃，累積判斷米飯品質的經驗。","中華鮮食發展協會（TDF）針對煮好的米飯訂有飯粒完整度、硬度、黏性與彈力等標準。2025 年透過定期檢測及每兩週一次的品評，確認飯粒外觀與口感。","9 月 27 日包裝的這批白飯，煮熟後以真空方式冷卻，冷卻目標為 26±1℃。","同一座台北廠於 2025 年 10 月 13 日生產的「極饗-客家小炒燴飯」，在盛裝前，米飯存放於 16～20℃ 的炊飯室，配料半成品則存放於 0～7℃ 的冷藏庫。"]][i]
  chunks=[f'<p class="ctfe-reading-summary"><strong>{["ここだけ読めばわかる！","先看這段，就能掌握重點"][i]}</strong><br>{escape(summary)}</p>']
  for j,p in enumerate(paragraphs):
   if j==1:
    assert p.startswith(('この工場の炊飯室には、その後も設備工事の記録が残っています。','後來的工程紀錄也讓人看見，炊飯室不只有炊飯機。')),p
    continue
+  if j < 10:
+   p=revised[0 if j==0 else j-1]
   if j in heads: chunks.append(f'<h2 id="reading-upsc-taipei-{j}">{heads[j][i]}</h2>')
   chunks.append('<p>'+escape(p)+'</p>')
  chunks.append('<h2 id="reading-upsc-taipei-sources">'+['出典','資料來源'][i]+'</h2><ul>'+''.join(f'<li><a href="{escape(u,quote=True)}" target="_blank" rel="noopener noreferrer">{(ja,zh)[i]}</a></li>' for u,ja,zh in src)+'</ul>')
@@ -120,7 +121,7 @@ for n in ['ctfe-readings','ctfe-content-directory']:s=once(s,n+'.js?v=ctfe-asahi
 p.write_text(s)
 p=root/'readings/upsc-taipei/index.html';p.parent.mkdir(parents=True,exist_ok=True);s=(root/'readings/asahi-hicook/index.html').read_text()
 s,n=re.subn(r'<style>\.asahi6-table[^<]+</style>','',s);assert n==1
-for a,b in [('data-reading-page="asahi-hicook"','data-reading-page="upsc-taipei"'),('ctfe-reading-asahi6.js?v=1','ctfe-reading-upsc-taipei.js?v=2'),('ctfe-readings.js?v=ctfe-asahi6-reading-1','ctfe-readings.js?v=ctfe-upsc-taipei-reading-1')]:s=once(s,a,b)
+for a,b in [('data-reading-page="asahi-hicook"','data-reading-page="upsc-taipei"'),('ctfe-reading-asahi6.js?v=1','ctfe-reading-upsc-taipei.js?v=3'),('ctfe-readings.js?v=ctfe-asahi6-reading-1','ctfe-readings.js?v=ctfe-upsc-taipei-reading-1')]:s=once(s,a,b)
 s,n=re.subn(r'<title>[^<]*</title>','<title>'+data['title']['ja']+'｜CTFE</title>',s);assert n==1
 p.write_text(s)
 CTFE_UPSC_TAIPEI_PATCH
