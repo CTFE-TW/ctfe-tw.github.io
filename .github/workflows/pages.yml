@@ -4355,7 +4355,7 @@ jobs:
         run: |
           python .github/workflows/rice-factory-plans.py site
           node --check site/ctfe-ui.js
-          node --check site/rice-manufacturers/rice-guide-i18n.js
+          node --check site/rice-manufacturers/rice-guide-i18n.js && python .github/workflows/story-editorial-release.py site && node --check site/ctfe-readings.js && node --check site/ctfe-reading-shangxiang.js && node --check site/ctfe-reading-creo.js && node --check site/ctfe-reading-impj.js && node --check site/ctfe-reading-asahi6.js && node --check site/ctfe-reading-tomson.js
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
