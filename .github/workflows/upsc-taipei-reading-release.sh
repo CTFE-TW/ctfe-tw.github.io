@@ -81,7 +81,6 @@ def dump(v):
 src=[
  ('https://www.upsc.com.tw/busHist.php','統一超食代：企業沿革','統一超食代：企業沿革'),
  ('https://www.7-11.com.tw/pcsc/7-11-environment/society/p7_a.htm','統一超商：台北工場稼働時の炊飯機','統一超商：台北廠投產時的炊飯設備'),
- ('https://www.shinryo.com.tw/perfor.html','台灣新菱：土城工場の炊飯室改修','台灣新菱：土城廠炊飯室改裝'),
  ('https://taftprocess.moa.gov.tw/front/ManufacRecord.aspx?tc=00992645501898','農業部：白飯の製造履歴（2025年9月27日包装）','農業部：白飯產銷履歷（2025 年 9 月 27 日包裝）'),
  ('https://www.upsc.com.tw/busVetDatail.php?id=6','統一超食代：炊飯担当者の仕事','統一超食代：炊飯組長的工作實務'),
  ('https://www.upsc.com.tw/busVetDatail.php?id=2','統一超食代：開発から量産への技術移管','統一超食代：研發與技術移轉'),
@@ -99,6 +98,9 @@ for i,lang in enumerate(('ja','zh')):
   '炊飯機能一次煮出大量的飯，卻不能光靠機器讓每鍋飯的口感都一樣。統一超食代台北廠在換米時會先試煮，再確認米飯的軟硬和黏性。沿著白飯和「極饗-客家小炒燴飯」的產銷履歷，可以看到白飯煮熟後，怎麼經過冷卻、盛裝和檢查，變成一盒餐。'][i]
  chunks=[f'<p class="ctfe-reading-summary"><strong>{["ここだけ読めばわかる！","先看這段，就能掌握重點"][i]}</strong><br>{escape(summary)}</p>']
  for j,p in enumerate(paragraphs):
+  if j==1:
+   assert p.startswith(('この工場の炊飯室には、その後も設備工事の記録が残っています。','後來的工程紀錄也讓人看見，炊飯室不只有炊飯機。')),p
+   continue
   if j in heads: chunks.append(f'<h2 id="reading-upsc-taipei-{j}">{heads[j][i]}</h2>')
   chunks.append('<p>'+escape(p)+'</p>')
  chunks.append('<h2 id="reading-upsc-taipei-sources">'+['出典','資料來源'][i]+'</h2><ul>'+''.join(f'<li><a href="{escape(u,quote=True)}" target="_blank" rel="noopener noreferrer">{(ja,zh)[i]}</a></li>' for u,ja,zh in src)+'</ul>')
@@ -118,7 +120,7 @@ for n in ['ctfe-readings','ctfe-content-directory']:s=once(s,n+'.js?v=ctfe-asahi
 p.write_text(s)
 p=root/'readings/upsc-taipei/index.html';p.parent.mkdir(parents=True,exist_ok=True);s=(root/'readings/asahi-hicook/index.html').read_text()
 s,n=re.subn(r'<style>\.asahi6-table[^<]+</style>','',s);assert n==1
-for a,b in [('data-reading-page="asahi-hicook"','data-reading-page="upsc-taipei"'),('ctfe-reading-asahi6.js?v=1','ctfe-reading-upsc-taipei.js?v=1'),('ctfe-readings.js?v=ctfe-asahi6-reading-1','ctfe-readings.js?v=ctfe-upsc-taipei-reading-1')]:s=once(s,a,b)
+for a,b in [('data-reading-page="asahi-hicook"','data-reading-page="upsc-taipei"'),('ctfe-reading-asahi6.js?v=1','ctfe-reading-upsc-taipei.js?v=2'),('ctfe-readings.js?v=ctfe-asahi6-reading-1','ctfe-readings.js?v=ctfe-upsc-taipei-reading-1')]:s=once(s,a,b)
 s,n=re.subn(r'<title>[^<]*</title>','<title>'+data['title']['ja']+'｜CTFE</title>',s);assert n==1
 p.write_text(s)
 CTFE_UPSC_TAIPEI_PATCH
