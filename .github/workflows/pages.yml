@@ -4247,7 +4247,7 @@ jobs:
       - name: Add the UPSC Taipei reading in Japanese and Taiwan Traditional Chinese
         run: |
           curl -fSsL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/workflows/upsc-taipei-reading-release.sh" -o /tmp/ctfe-upsc-taipei-reading.sh
-          printf '%s  %s\n' 12c8765509eb67cc50a38c499165b068bcd6355288edf3d80266f0e26e09819d /tmp/ctfe-upsc-taipei-reading.sh | sha256sum -c -
+          printf '%s  %s\n' f8b0413c565ea9ea3a5d2660c44fa5d46d9992df8b77b85c5665a64d213a6dbf /tmp/ctfe-upsc-taipei-reading.sh | sha256sum -c -
           bash /tmp/ctfe-upsc-taipei-reading.sh
       - name: Remove only the smartphone rice ornament side waves
         run: |
