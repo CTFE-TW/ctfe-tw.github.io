@@ -2,7 +2,7 @@ name: Publish CTFE Web
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/pages.yml', '.github/workflows/verified-industry-news.py', '.github/workflows/rice-factory-plans.py', 'ctfe-icon-update.tar.gz', 'ctfe-dining-heroes.tar.gz', 'ctfe-brand-language.tar.gz', 'ctfe-waves-classics.tar.gz', 'ctfe-classics-v61-overlay.tar.gz', 'ctfe-onigiri-feature.tar.gz', 'ctfe-onigiri-photos.tar.gz', 'ctfe-rice-makers-home.tar.gz', 'ctfe-convenience-1314.tar.gz', 'ctfe-convenience-logos-1329.tar.gz', 'ctfe-convenience-feature-v11.tar.gz', 'ctfe-rice-guide-cvs-four.tar.gz']
+    paths: ['.github/workflows/pages.yml', '.github/workflows/verified-industry-news.py', '.github/workflows/rice-factory-plans.py', '.github/workflows/analytics-release.py', 'ctfe-icon-update.tar.gz', 'ctfe-dining-heroes.tar.gz', 'ctfe-brand-language.tar.gz', 'ctfe-waves-classics.tar.gz', 'ctfe-classics-v61-overlay.tar.gz', 'ctfe-onigiri-feature.tar.gz', 'ctfe-onigiri-photos.tar.gz', 'ctfe-rice-makers-home.tar.gz', 'ctfe-convenience-1314.tar.gz', 'ctfe-convenience-logos-1329.tar.gz', 'ctfe-convenience-feature-v11.tar.gz', 'ctfe-rice-guide-cvs-four.tar.gz']
   workflow_dispatch:
 permissions:
   actions: read
@@ -4355,7 +4355,7 @@ jobs:
         run: |
           python .github/workflows/rice-factory-plans.py site
           node --check site/ctfe-ui.js
-          node --check site/rice-manufacturers/rice-guide-i18n.js && python .github/workflows/story-editorial-release.py site && node --check site/ctfe-readings.js && node --check site/ctfe-reading-shangxiang.js && node --check site/ctfe-reading-creo.js && node --check site/ctfe-reading-impj.js && node --check site/ctfe-reading-asahi6.js && node --check site/ctfe-reading-tomson.js
+          node --check site/rice-manufacturers/rice-guide-i18n.js && python .github/workflows/story-editorial-release.py site && node --check site/ctfe-readings.js && node --check site/ctfe-reading-shangxiang.js && node --check site/ctfe-reading-creo.js && node --check site/ctfe-reading-impj.js && node --check site/ctfe-reading-asahi6.js && node --check site/ctfe-reading-tomson.js && python .github/workflows/analytics-release.py site
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
