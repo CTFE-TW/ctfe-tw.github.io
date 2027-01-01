@@ -17,3 +17,20 @@ for slug,file in [('koloko','ctfe-readings.js'),('shangxiang','ctfe-reading-shan
     s,n=re.subn(re.escape(file)+r'\?v=[a-zA-Z0-9_.-]+',file+'?v=editorial-20261230-1',p.read_text())
     assert n==1,(slug,file,n)
     p.write_text(s)
+
+# Retire only the CREO delivery-box story, retaining source for restoration.
+for file, pattern in [
+    ('ctfe-readings.js', r'\{"id":"creo","title":\{[^{}]+\}\},\s*'),
+    ('ctfe-content-directory.js', r'\["[^"]+","[^"]+","/readings/creo/"\],')
+]:
+    path = root/file
+    revised, count = re.subn(pattern, '', path.read_text())
+    assert count == 1, (file, count)
+    path.write_text(revised)
+(root/'ctfe-reading-creo.js').write_text('// Retired story.\n')
+(root/'readings/creo/index.html').write_text("""<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>CTFE</title><a href="/?readings=1#database">CTFE</a><script>location.replace('/?lang='+(new URLSearchParams(location.search).get('lang')==='ja'?'ja':'zh-TW')+'&readings=1#database')</script>""")
+for page in root.rglob('*.html'):
+    old = page.read_text(encoding='utf-8', errors='surrogateescape')
+    new = re.sub(r'(ctfe-(?:readings|content-directory)\.js)\?v=[\w.-]+',r'\1?v=20270101-withdraw1',old)
+    if old != new:
+        page.write_text(new, encoding='utf-8', errors='surrogateescape')
